@@ -1,172 +1,37 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><title>Cambios normativos eléctricos</title>
+<html lang="es"><head><meta charset="utf-8"><title>Normativa eléctrica</title>
 <meta name="description" content="Buscador de cambios normativos del sector eléctrico español: normas aprobadas y propuestas en trámite, resumidas y con enlace a la fuente oficial.">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;600&display=swap">
-<link rel="stylesheet" href="estilo.css?v=3"></head><body><div id="fondo" aria-hidden="true"><div id="luz"></div></div>
-<main id="acceso"><div class="vidrio"><h1>Cambios normativos eléctricos</h1><p>Entra para consultar las normas y tus subrayados.</p>
+<link rel="stylesheet" href="estilo.css?v=4"></head><body><div id="fondo" aria-hidden="true"><div id="luz"></div></div>
+<main id="acceso"><div class="vidrio"><h1>Normativa eléctrica</h1><p>Entra para consultar las normas, tus notas y tus subrayados.</p>
 <form id="entrar"><label>Usuario (correo electrónico)<input id="correo" type="email" autocomplete="username" required></label>
 <label>Contraseña<input id="clave" type="password" autocomplete="current-password" required></label>
 <button class="pri">Entrar</button><p id="aviso" role="alert"></p></form></div></main>
 <div id="app" hidden>
 <button id="salir" type="button">Salir</button>
-<header class="hero ancho"><div><h1>Cambios normativos eléctricos de 2026</h1><p id="intro"></p></div>
+<header class="hero ancho"><div><h1>Normativa eléctrica de 2000 a 2026</h1><p id="intro"></p></div>
 </header>
 <main class="ancho"><section class="crono vidrio" id="crono" aria-labelledby="hcrono"><div class="cab"><h2 id="hcrono">Próximas fechas</h2><div class="flechas"><button id="cant" type="button" aria-label="Fechas anteriores">←</button><button id="csig" type="button" aria-label="Fechas siguientes">→</button></div></div><ol id="fechas"></ol></section><section class="filtros vidrio" aria-label="Filtros">
 <form id="filtros"><label>Buscar<input id="q" type="search" placeholder="Autoconsumo, peajes, RD 88/2026…" autocomplete="off"></label>
+<label>Año<select id="ano"><option value="2026">2026</option><option value="">Todos</option></select></label>
 <label>Tema<select id="tema"><option value="">Todos</option></select></label>
 <label>Organismo<select id="org"><option value="">Todos</option></select></label>
-<label>Estado<select id="est"><option value="">Todos</option></select></label></form>
+<label>Estado<select id="est"><option value="">Todos</option></select></label>
+<label>Mis normas<select id="mias"><option value="">Todas</option><option value="afecta">Me afectan</option><option value="pendiente">Pendientes</option><option value="leida">Leídas</option><option value="nota">Con notas o subrayados</option></select></label></form>
 <div class="bar" id="barra"><p id="cuenta" aria-live="polite">Cargando las normas…</p>
 <label class="check"><input id="top" type="checkbox">Solo las más importantes</label>
-<button id="limpiar" type="button">Quitar filtros</button><button id="copiar" type="button">Copiar resumen</button></div></section>
-<div id="lista"></div></main>
+<button id="limpiar" type="button">Quitar filtros</button><span class="grupo" role="group" aria-label="Exportar los resultados"><button id="xls" type="button">Excel</button><button id="doc" type="button">Word</button><button id="copiar" type="button">Copiar</button></span></div><p id="avisoexp" role="status"></p></section>
+<div id="lista"></div><button id="mas" class="vidrio" type="button" hidden>Ver más</button></main>
 <footer class="ancho vidrio"><p id="pie"></p>
-<p>Los resúmenes son orientativos y no sustituyen al texto oficial. «En trámite» agrupa consultas y propuestas que aún no son norma. Se han dejado fuera las autorizaciones de instalaciones concretas, los emplazamientos judiciales, las ayudas y las normas solo de gas o carburantes.</p>
+<p>Los resúmenes son orientativos y no sustituyen al texto oficial. De 2000 a 2025 se muestra el título oficial de cada norma, y solo las principales llevan resumen. «No consta derogada» significa que el BOE no indica su derogación, no que se haya comprobado que se aplica hoy. «En trámite» agrupa consultas y propuestas que aún no son norma. Se han dejado fuera las autorizaciones de instalaciones concretas, los emplazamientos judiciales, las ayudas y las normas solo de gas o carburantes.</p>
 <p>Página independiente, elaborada con ayuda de inteligencia artificial. No pertenece a ningún organismo oficial.</p>
 <p>Las webs propias de las distribuidoras no se han revisado una a una. Sus cambios se recogen a través de la CNMC, el BOE y aelec.</p></footer></div>
+<dialog id="detalle" aria-labelledby="dtit"><div class="barra"><b id="dtit"></b><button id="dcierra" type="button">Cerrar</button></div><div id="dcuerpo"></div></dialog>
 <dialog id="visor" aria-label="Documento PDF"><div class="barra"><b id="vtit"></b>
 <button class="col" data-c="#ffe45c" style="--c:#ffe45c" type="button">Amarillo</button><button class="col" data-c="#a6eb8a" style="--c:#a6eb8a" type="button">Verde</button><button class="col" data-c="#ffb3cf" style="--c:#ffb3cf" type="button">Rosa</button>
 <button id="vquita" type="button" disabled>Quitar subrayado</button><button id="vmenos" type="button" aria-label="Reducir">−</button><button id="vmas" type="button" aria-label="Ampliar">+</button>
 <button id="vbaja" type="button">Descargar</button><button id="vcierra" type="button">Cerrar</button></div><p id="vmsg" role="status"></p><div id="hojas"></div></dialog>
 <script src="config.js"></script>
-<script>{
-const $=i=>document.getElementById(i),M=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
-const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=String(x).replace(/(\d) (?=[%€])/g,"$1\u00a0");return e};
-const lk=(x,u,c)=>{const a=el("a",c,x);if(/^https:\/\//.test(u))a.href=u;a.target="_blank";a.rel="noopener";return a};
-const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-const dia=f=>{const[a,m,d]=f.split("-");return +d+" de "+M[m-1]+(a=="2026"?"":" de "+a)};
-let N=[],vis=[],D={};
-/* Línea temporal: cada fecha enlaza con sus normas por id del BOE o, si no hay, por título */
-const clave=x=>x.id||x.t,prox={},fichas=new Map(),corta=f=>+f.slice(8)+" "+M[+f.slice(5,7)-1].slice(0,3)+" "+f.slice(0,4);
-const marca=e=>{const suave=!matchMedia("(prefers-reduced-motion:reduce)").matches;e.scrollIntoView({behavior:suave?"smooth":"auto",block:"center",inline:"center"});e.tabIndex=-1;e.focus({preventScroll:true});e.classList.remove("aqui");void e.offsetWidth;e.classList.add("aqui")};
-function irA(k){if(!fichas.has(k)){ids.forEach(i=>$(i).value="");$("top").checked=false;pinta()}const a=fichas.get(k);if(a)marca(a)}
-const flechas=()=>{const f=$("fechas"),m=f.scrollWidth-f.clientWidth;$("cant").disabled=f.scrollLeft<4;$("csig").disabled=f.scrollLeft>m-4;document.querySelector(".flechas").hidden=m<4};
-const ids=["q","tema","org","est"];
-function pinta(){
- const w=norm($("q").value).split(/\s+/).filter(Boolean),t=$("tema").value,o=$("org").value,e=$("est").value,k=$("top").checked;
- vis=N.filter(x=>(!t||x.tema.includes(t))&&(!o||x.org==o)&&(!e||x.e==e)&&(!k||x.k==1)&&w.every(p=>x._.includes(p)));
- $("cuenta").textContent=vis.length==1?"1 resultado":vis.length+" resultados";
- const L=$("lista");L.replaceChildren();fichas.clear();let mes="",P;
- if(!vis.length)L.append(el("p","nada vidrio","Ninguna norma coincide. Prueba con otra palabra o quita algún filtro."));
- for(const x of vis){const m=x.f.slice(0,7);if(m!=mes){mes=m;const h=M[+m.slice(5)-1];P=el("section","panel vidrio");P.append(el("h2","mes",h[0].toUpperCase()+h.slice(1)+" "+m.slice(0,4)));L.append(P)}
-  const a=el("article",x.k==1?"capa":"");fichas.set(clave(x),a);const s=el("div","lado"),c=el("div");
-  s.append(el("b","",dia(x.f)),el("span","",x.org),el("br"),el("span","est"+(x.e=="Aprobada"?"":" x"),x.e));
-  c.append(el("h3","",x.t),el("p","n",x.n),el("p","r",x.r));
-  if(x.clave){const p=el("p");p.append(el("strong","","Plazo o vigencia: "),x.clave+".");c.append(p)}
-  const p=el("p");p.append(el("strong","","Afecta a: "),x.q+".");c.append(p);
-  for(const[b,u]of x.voz){const v=el("p","v");v.append("Otras fuentes: ",lk(b,u));c.append(v)}
-const z=el("div","acc");for(const f of prox[clave(x)]||[]){const b=el("button","fecha","Próxima fecha: "+corta(f));b.type="button";b.onclick=()=>marca($("f"+f));s.append(b)};if(x.id){const b=el("button","pdf",subr.has(x.id)?"Abrir PDF con tus subrayados":"Abrir PDF y subrayar");b.type="button";b.onclick=()=>abre(x,b);z.append(b)}
-  z.append(lk(x.id?"Leer en el BOE ("+x.id+")":"Ver en la web oficial",x.u,"of"));c.append(z);a.append(s,c);P.append(a)}}
-const C=window.CONFIG,KEY="acceso-normativa";
-const api=(p,o={},t)=>fetch(C.url+p,{...o,cache:"no-store",headers:{apikey:C.clave,"Content-Type":"application/json",...(o.headers||{}),...(t?{Authorization:"Bearer "+t}:{})}});
-let ses=null;const subr=new Set();
-const guarda=j=>{ses={t:j.access_token,r:j.refresh_token};sessionStorage.setItem(KEY,JSON.stringify(ses))};
-let renovando=null;
-const renueva=()=>renovando||(renovando=(async()=>{const r=await api("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:JSON.stringify({refresh_token:ses.r})});if(!r.ok)return false;guarda(await r.json());return true})().finally(()=>renovando=null));
-const priv=async(p,o)=>{let r=await api(p,o,ses.t);if((r.status==401||r.status==400||r.status==403)&&caducada()&&await renueva())r=await api(p,o,ses.t);return r};
-const caducada=()=>{try{return JSON.parse(atob(ses.t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).exp*1000<Date.now()+5000}catch{return true}};
-const fuera=m=>{sessionStorage.removeItem(KEY);$("app").hidden=true;$("acceso").hidden=false;$("aviso").textContent=m||""};
-async function carga(){
- try{const[r,m]=await Promise.all([priv("/rest/v1/buscador_datos?select=contenido&id=eq.1"),priv("/rest/v1/buscador_subrayados?select=doc&marcas=neq.[]")]);
-  if(r.status==401)return fuera("La sesión ha caducado. Vuelve a entrar.");
-  if(!r.ok)throw 0;const f=await r.json();
-  if(!f.length)return fuera("Este usuario no tiene permiso para ver el buscador.");
-  D=f[0].contenido;if(m.ok)for(const x of await m.json())subr.add(x.doc);$("acceso").hidden=true;$("app").hidden=false;inicia()}
- catch{fuera("No se ha podido cargar. Inténtalo de nuevo.")}}
-$("entrar").onsubmit=async e=>{e.preventDefault();$("aviso").textContent="Entrando…";
- try{const r=await api("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:$("correo").value.trim(),password:$("clave").value})});
-  if(r.status==429)return fuera("Demasiados intentos. Espera unos minutos.");
-  if(r.status>=500)throw 0;if(!r.ok)return fuera("Usuario o contraseña incorrectos.");
-  $("clave").value="";guarda(await r.json());await carga()}
- catch{fuera("No hay conexión con el servidor. Inténtalo de nuevo.")}};
-$("salir").onclick=async()=>{try{await api("/auth/v1/logout?scope=local",{method:"POST"},ses.t)}catch{}sessionStorage.removeItem(KEY);location.reload()};
-function inicia(){
- N=D.normas;for(const x of N)x._=norm([x.t,x.n,x.r,x.q,x.clave,x.org,x.id,x.tema.join(" ")].join(" "));
- const n=e=>N.filter(x=>x.e==e).length;
- $("intro").textContent=n("Aprobada")+" normas aprobadas y "+n("En trámite")+" propuestas en trámite, resumidas y con enlace a su fuente oficial. Revisado el "+dia(D.revisado)+" de "+D.revisado.slice(0,4)+".";
- $("pie").textContent="Selección hecha a partir de "+D.sumarios.toLocaleString("es-ES")+" disposiciones de los sumarios del BOE de 2026 (secciones I, III y Tribunal Constitucional) y de las consultas públicas de la CNMC, el MITECO y Red Eléctrica.";
- const h=new Date(),hoy=[h.getFullYear(),String(h.getMonth()+1).padStart(2,0),String(h.getDate()).padStart(2,0)].join("-");
- const lejos=f=>{const n=Math.round((new Date(f+"T12:00")-new Date(hoy+"T12:00"))/864e5);return n==0?"Hoy":n==1?"Mañana":n<60?"En "+n+" días":"En "+Math.round(n/30.4)+" meses"};
- for(const[f,x,ks=[],tipo=""]of D.fechas.filter(z=>z[0]>=hoy).sort((a,b)=>a[0]<b[0]?-1:1)){const l=el("li",tipo=="Alegaciones"?"aleg":"");l.id="f"+f;
-  l.append(el("p","cuando",lejos(f)+(tipo?" · "+tipo:"")),el("h3","",corta(f)),el("p","que",x));
-  for(const k of ks){const m=N.find(z=>clave(z)==k);if(!m)continue;(prox[k]||=[]).push(f);const b=el("button","ir",m.t);b.type="button";b.onclick=()=>irA(k);l.append(b)}
-  $("fechas").append(l)}
- $("crono").hidden=!$("fechas").children.length;flechas();
- const op=(i,v)=>[...new Set(v)].sort((a,b)=>a.localeCompare(b,"es")).forEach(x=>$(i).append(new Option(x,x)));
- op("tema",N.flatMap(x=>x.tema));op("org",N.map(x=>x.org));op("est",N.map(x=>x.e));
- pinta()}
-$("filtros").onsubmit=e=>e.preventDefault();$("filtros").oninput=pinta;$("top").onchange=pinta;
-$("fechas").addEventListener("scroll",flechas,{passive:true});addEventListener("resize",flechas);
-for(const[i,d]of[["cant",-1],["csig",1]])$(i).onclick=()=>$("fechas").scrollBy({left:d*$("fechas").clientWidth*.75,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
-$("limpiar").onclick=()=>{ids.forEach(i=>$(i).value="");$("top").checked=false;pinta()};
-$("copiar").onclick=async()=>{const b=$("copiar"),t=vis.map(x=>"• "+x.t+" ("+x.e.toLowerCase()+", "+dia(x.f)+")\n"+x.n+"\n"+x.r+(x.clave?"\nPlazo o vigencia: "+x.clave+".":"")+"\n"+x.u).join("\n\n");
- try{await navigator.clipboard.writeText(t);b.textContent="Copiado"}catch{b.textContent="No se pudo copiar"}setTimeout(()=>b.textContent="Copiar resumen",2000)};
-addEventListener("pointermove",e=>{if(e.pointerType=="mouse"){const f=$("fondo").style;f.setProperty("--x",e.clientX+"px");f.setProperty("--y",e.clientY+"px")}},{passive:true});
-/* Visor de PDF: las marcas se guardan en puntos del PDF */
-let V=null;
-const aviso=t=>$("vmsg").textContent=t||"";
-const AYUDA="Selecciona un texto y elige un color. Para quitar un subrayado, púlsalo y elige «Quitar subrayado».";
-async function abre(x,boton){
- const v=V={id:x.id,boton,marcas:[],esc:0,sel:-1,cola:Promise.resolve()};$("vtit").textContent=x.t;$("hojas").replaceChildren();$("vquita").disabled=true;aviso("Cargando el documento…");$("visor").showModal();
- try{
-  const[p,m]=await Promise.all([priv("/storage/v1/object/authenticated/normativa-pdf/"+x.id+".pdf"),priv("/rest/v1/buscador_subrayados?select=marcas&doc=eq."+x.id)]);
-  if(V!=v)return;
-  if(!p.ok){aviso("Este PDF aún no está guardado. Puedes leerlo en el BOE mientras tanto.");return}
-  if(!m.ok)throw 0;
-  v.marcas=(await m.json())[0]?.marcas||[];v.bytes=await p.arrayBuffer();
-  const L=v.L=await import("./lib/pdf.min.mjs");L.GlobalWorkerOptions.workerSrc=new URL("lib/pdf.worker.min.mjs",location.href).href;
-  const d=await L.getDocument({data:v.bytes.slice(0),isEvalSupported:false}).promise;if(V!=v){d.destroy();return}v.doc=d;
-  const a=(await d.getPage(1)).getViewport({scale:1});v.base=a;v.esc=Math.min(1.6,($("hojas").clientWidth-28)/a.width);
-  monta(v);aviso(AYUDA)
- }catch(e){if(V==v)aviso("No se ha podido abrir el documento. Cierra y vuelve a intentarlo.")}}
-function monta(v){
- const H=$("hojas"),pos=H.scrollHeight?H.scrollTop/H.scrollHeight:0;v.obs?.disconnect();H.replaceChildren();v.hojas=[];
- v.obs=new IntersectionObserver(es=>es.forEach(e=>{const h=v.hojas[e.target.dataset.n];e.isIntersecting?dibuja(v,h):h.lista&&!h.ocupada&&(h.lista=false,h.div.replaceChildren())}),{root:H,rootMargin:"900px"});
- for(let n=0;n<v.doc.numPages;n++){const div=el("div","hoja");div.dataset.n=n;div.style.width=v.base.width*v.esc+"px";div.style.height=v.base.height*v.esc+"px";H.append(div);v.hojas.push({div,n});v.obs.observe(div)}
- H.scrollTop=pos*H.scrollHeight}
-async function dibuja(v,h){
- if(h.lista)return;h.lista=h.ocupada=true;
- try{const p=await v.doc.getPage(h.n+1),vp=h.vp=p.getViewport({scale:v.esc}),k=Math.min(2,devicePixelRatio||1),c=el("canvas"),t=el("div","textLayer");
- if(V!=v||!h.div.isConnected)return;
- h.div.style.width=vp.width+"px";h.div.style.height=vp.height+"px";h.div.style.setProperty("--scale-factor",v.esc);
- c.width=vp.width*k;c.height=vp.height*k;h.div.replaceChildren(c,t);marcas(v,h);
- await p.render({canvasContext:c.getContext("2d"),viewport:vp,transform:[k,0,0,k,0,0]}).promise;
- await new v.L.TextLayer({textContentSource:await p.getTextContent(),container:t,viewport:vp}).render()}
- catch(e){h.lista=false}finally{h.ocupada=false}}
-function marcas(v,h){
- if(!h.vp)return;h.div.querySelectorAll(".marca").forEach(m=>m.remove());
- v.marcas.forEach((m,i)=>{if(m.p==h.n)for(const q of m.r){const[a,b,c,d]=h.vp.convertToViewportRectangle(q),e=el("div","marca"+(i==v.sel?" sel":""));e.style.cssText=`left:${Math.min(a,c)}px;top:${Math.min(b,d)}px;width:${Math.abs(c-a)}px;height:${Math.abs(d-b)}px;background:${m.c}`;h.div.insertBefore(e,h.div.querySelector(".textLayer"))}})}
-const repinta=v=>{v.hojas.forEach(h=>h.lista&&marcas(v,h));$("vquita").disabled=v.sel<0};
-function salva(v){aviso("Guardando…");const copia=JSON.stringify([{doc:v.id,marcas:v.marcas,actualizado:new Date().toISOString()}]),vacio=!v.marcas.length;
- v.cola=v.cola.then(async()=>{let ok=false;try{ok=(await priv("/rest/v1/buscador_subrayados?on_conflict=user_id,doc",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:copia})).ok}catch{}
-  if(ok){vacio?subr.delete(v.id):subr.add(v.id);v.boton.textContent=vacio?"Abrir PDF y subrayar":"Abrir PDF con tus subrayados"}
-  v.mal=!ok;if(V==v)aviso(ok?"Subrayados guardados.":"No se ha podido guardar. Comprueba la conexión y subraya de nuevo.")})}
-function subraya(color){
- const v=V,s=getSelection();if(!v?.doc)return;if(!s.rangeCount||s.isCollapsed){aviso("Primero selecciona un texto del documento.");return}
- const g=s.getRangeAt(0),nuevas=[];
- for(const h of v.hojas){if(!h.lista||!h.vp||!g.intersectsNode(h.div))continue;const o=h.div.getBoundingClientRect(),R=[];
-  for(const e of h.div.querySelectorAll(".textLayer span")){if(!e.firstChild||e.firstChild.nodeType!=3||!g.intersectsNode(e))continue;
-   const z=document.createRange();z.selectNodeContents(e);if(e.contains(g.startContainer))z.setStart(g.startContainer,g.startOffset);if(e.contains(g.endContainer))z.setEnd(g.endContainer,g.endOffset);
-   for(const q of z.getClientRects())if(q.width>1&&q.height>1){const[a,b]=h.vp.convertToPdfPoint(q.left-o.left,q.top-o.top),[c,d]=h.vp.convertToPdfPoint(q.right-o.left,q.bottom-o.top);R.push([a,b,c,d].map(n=>Math.round(n*10)/10))}}
-  if(R.length)nuevas.push({p:h.n,c:color,r:R})}
- if(!nuevas.length){aviso("Primero selecciona un texto del documento.");return}
- v.marcas.push(...nuevas);v.sel=-1;s.removeAllRanges();repinta(v);salva(v)}
-document.querySelectorAll(".col").forEach(b=>{b.onpointerdown=e=>e.preventDefault();b.onclick=()=>subraya(b.dataset.c)});
-$("hojas").onclick=e=>{const v=V,d=e.target.closest(".hoja");if(!v?.doc||!d||!getSelection().isCollapsed)return;const h=v.hojas[d.dataset.n];if(!h.vp)return;const o=d.getBoundingClientRect(),[x,y]=h.vp.convertToPdfPoint(e.clientX-o.left,e.clientY-o.top);
- v.sel=v.marcas.findLastIndex(m=>m.p==h.n&&m.r.some(q=>x>=Math.min(q[0],q[2])&&x<=Math.max(q[0],q[2])&&y>=Math.min(q[1],q[3])&&y<=Math.max(q[1],q[3])));repinta(v)};
-$("vquita").onclick=()=>{const v=V;if(v.sel<0)return;v.marcas.splice(v.sel,1);v.sel=-1;repinta(v);salva(v)};
-const zoom=f=>{const v=V;if(!v?.doc)return;v.esc=Math.max(.4,Math.min(3,v.esc*f));monta(v)};
-$("vmas").onclick=()=>zoom(1.2);$("vmenos").onclick=()=>zoom(1/1.2);
-$("vcierra").onclick=()=>$("visor").close();
-$("visor").onclose=()=>{const v=V;V=null;v?.obs?.disconnect();v?.doc?.destroy();$("hojas").replaceChildren()};
-$("vbaja").onclick=async()=>{const v=V;if(!v?.bytes)return;aviso("Preparando la descarga…");
- try{let b=v.bytes;if(v.marcas.length){if(!window.PDFLib)await new Promise((s,n)=>{const e=el("script");e.src="lib/pdf-lib.min.js";e.onload=s;e.onerror=n;document.head.append(e)});
-  const d=await PDFLib.PDFDocument.load(v.bytes,{ignoreEncryption:true}),P=d.getPages();
-  for(const m of v.marcas){const n=parseInt(m.c.slice(1),16);for(const q of m.r)P[m.p].drawRectangle({x:Math.min(q[0],q[2]),y:Math.min(q[1],q[3]),width:Math.abs(q[2]-q[0]),height:Math.abs(q[3]-q[1]),color:PDFLib.rgb((n>>16)/255,(n>>8&255)/255,(n&255)/255),blendMode:PDFLib.BlendMode.Multiply})}
-  b=await d.save()}
-  const u=URL.createObjectURL(new Blob([b],{type:"application/pdf"})),a=el("a");a.href=u;a.download=v.id+(v.marcas.length?"-subrayado":"")+".pdf";a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);aviso(v.marcas.length?"Descargado con tus subrayados.":"Descargado.")}
- catch(e){aviso("No se ha podido preparar la descarga.")}};
-try{ses=JSON.parse(sessionStorage.getItem(KEY))}catch{}if(ses?.t)carga();
-}</script></body></html>
+<script src="app.js?v=1"></script></body></html>

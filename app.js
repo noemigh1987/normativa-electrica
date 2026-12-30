@@ -126,7 +126,7 @@ async function sube(x,f,av,art){const a=f.files[0];f.value="";if(!a)return;
  try{const r=await priv("/storage/v1/object/normativa-pdf/"+id+".pdf",{method:"POST",headers:{"Content-Type":"application/pdf"},body:a});if(!r.ok)throw 0;
   if(await apunta(x,{pdfs:[...(mia(x).pdfs||[]),[id,a.name.replace(/\.pdf$/i,"").slice(0,80)]]},av)){const n=ficha(x);art.replaceWith(n);marca(n)}}
  catch{av.textContent="No se ha podido subir. Inténtalo de nuevo."}}
-/* Histórico 2000-2025 */
+/* Histórico hasta 2025 */
 const estado=r=>r.anulada=="S"?"Anulada":r.derogada=="S"?"Derogada":r.agotada=="S"?"Vigencia agotada":"No consta derogada";
 async function historico(){
  try{const T=[];for(let d=0;;d+=1000){const r=await priv("/rest/v1/historico_normas?select=id,f,titulo,nombre,resumen,rango,org,temas,materias,clave,derogada,anulada,agotada,f_derogacion,toca,solo,serie&elec=is.true&order=f.desc,id.desc&limit=1000&offset="+d);if(!r.ok)throw 0;const j=await r.json();T.push(...j);if(j.length<1000)break}
@@ -138,12 +138,12 @@ async function historico(){
 const C=window.CONFIG,KEY="acceso-normativa";
 const api=(p,o={},t)=>fetch(C.url+p,{...o,cache:"no-store",headers:{apikey:C.clave,"Content-Type":"application/json",...(o.headers||{}),...(t?{Authorization:"Bearer "+t}:{})}});
 let ses=null;const subr=new Set();
-const guarda=j=>{ses={t:j.access_token,r:j.refresh_token};sessionStorage.setItem(KEY,JSON.stringify(ses))};
+const guarda=j=>{ses={t:j.access_token,r:j.refresh_token};(localStorage.getItem(KEY+"-fija")?localStorage:sessionStorage).setItem(KEY,JSON.stringify(ses))},olvida=()=>{sessionStorage.removeItem(KEY);localStorage.removeItem(KEY);localStorage.removeItem(KEY+"-fija")};
 let renovando=null;
-const renueva=()=>renovando||(renovando=(async()=>{const r=await api("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:JSON.stringify({refresh_token:ses.r})});if(!r.ok)return false;guarda(await r.json());return true})().finally(()=>renovando=null));
+const renueva=()=>renovando||(renovando=(async()=>{try{const g=JSON.parse(localStorage.getItem(KEY));if(g?.t&&g.t!=ses.t){ses=g;if(!caducada())return true}}catch{}const r=await api("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:JSON.stringify({refresh_token:ses.r})});if(!r.ok)return false;guarda(await r.json());return true})().finally(()=>renovando=null));
 const priv=async(p,o)=>{let r=await api(p,o,ses.t);if((r.status==401||r.status==400||r.status==403)&&caducada()&&await renueva())r=await api(p,o,ses.t);return r};
 const caducada=()=>{try{return JSON.parse(atob(ses.t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).exp*1000<Date.now()+5000}catch{return true}};
-const fuera=m=>{sessionStorage.removeItem(KEY);$("app").hidden=true;$("acceso").hidden=false;$("aviso").textContent=m||""};
+const fuera=(m,conserva)=>{if(!conserva)olvida();$("app").hidden=true;$("acceso").hidden=false;$("aviso").textContent=m||""};
 const todo=async u=>{const T=[];try{for(let d=0;;d+=1000){const r=await priv(u+"&limit=1000&offset="+d);if(!r.ok)break;const j=await r.json();T.push(...j);if(j.length<1000)break}}catch{}return T};
 async function carga(){
  try{const[r,m,o,c,q]=await Promise.all([priv("/rest/v1/buscador_datos?select=contenido&id=eq.1"),priv("/rest/v1/buscador_subrayados?select=doc&marcas=neq.[]"),priv("/rest/v1/buscador_notas?select=clave,marcada,estado,nota,pdfs"),todo("/rest/v1/buscador_cambios_n?select=norma,afectada,n&order=norma,afectada"),todo("/rest/v1/buscador_ampliados?select=clave&order=clave")]);
@@ -151,20 +151,20 @@ async function carga(){
   if(!r.ok)throw 0;const f=await r.json();
   if(!f.length)return fuera("Este usuario no tiene permiso para ver el buscador.");
   D=f[0].contenido;if(m.ok)for(const x of await m.json())subr.add(x.doc);notasOk=o.ok;if(o.ok)for(const x of await o.json())notas.set(x.clave,x);cuentaCambios(c);for(const x of q)ampl.add(x.clave);$("acceso").hidden=true;$("app").hidden=false;inicia();historico()}
- catch{fuera("No se ha podido cargar. Inténtalo de nuevo.")}}
+ catch{fuera("No se ha podido cargar. Comprueba la conexión y vuelve a abrir la página.",true)}}
 $("entrar").onsubmit=async e=>{e.preventDefault();$("aviso").textContent="Entrando…";
  try{const r=await api("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:$("correo").value.trim(),password:$("clave").value})});
   if(r.status==429)return fuera("Demasiados intentos. Espera unos minutos.");
   if(r.status>=500)throw 0;if(!r.ok)return fuera("Usuario o contraseña incorrectos.");
-  $("clave").value="";guarda(await r.json());await carga()}
+  $("clave").value="";olvida();if($("recuerda").checked)localStorage.setItem(KEY+"-fija","1");guarda(await r.json());await carga()}
  catch{fuera("No hay conexión con el servidor. Inténtalo de nuevo.")}};
-$("salir").onclick=async()=>{try{await api("/auth/v1/logout?scope=local",{method:"POST"},ses.t)}catch{}sessionStorage.removeItem(KEY);location.reload()};
+$("salir").onclick=async()=>{try{await api("/auth/v1/logout?scope=local",{method:"POST"},ses.t)}catch{}olvida();location.reload()};
 function inicia(){
  N=D.normas;for(const x of N){if(x.org=="Gobierno y MITECO")x.org=GOB;x._=norm([x.t,x.n,x.r,x.q,x.clave,x.org,x.id,x.tema.join(" ")].join(" "))}
  const n=e=>N.filter(x=>x.e==e).length;
  textos=()=>{const h=N.filter(x=>x.h).length,a=D.revisado.slice(0,4);
   $("intro").textContent=(h?N.length.toLocaleString("es-ES")+" normas y propuestas del sector eléctrico. ":"")+"De "+a+": "+n("Aprobada")+" normas aprobadas y "+n("En trámite")+" propuestas en trámite, resumidas. Revisado el "+dia(D.revisado).replace(/ de \d{4}$/,"")+" de "+a+".";
-  $("pie").textContent="Selección hecha a partir de los sumarios del BOE desde el año 2000 y, en "+a+", también de las consultas públicas de la CNMC, el MITECO y Red Eléctrica."};textos();
+  $("pie").textContent="Selección hecha a partir de los sumarios del BOE desde el año 2000 y, en "+a+", también de las consultas públicas de la CNMC, el MITECO y Red Eléctrica. De antes de 2000 solo están las normas que las posteriores citan o cambian."};textos();
  const h=new Date(),hoy=[h.getFullYear(),String(h.getMonth()+1).padStart(2,0),String(h.getDate()).padStart(2,0)].join("-");
  const lejos=f=>{const n=Math.round((new Date(f+"T12:00")-new Date(hoy+"T12:00"))/864e5);return n==0?"Hoy":n==1?"Mañana":n<60?"En "+n+" días":"En "+Math.round(n/30.4)+" meses"};
  for(const[f,x,ks=[],tipo=""]of D.fechas.filter(z=>z[0]>=hoy).sort((a,b)=>a[0]<b[0]?-1:1)){const l=el("li",tipo=="Alegaciones"?"aleg":"");l.id="f"+f;
@@ -320,5 +320,5 @@ async function exporta(tipo){
   a.textContent=(L.length==1?"Exportada 1 norma":"Exportadas "+L.length.toLocaleString("es-ES")+" normas")+" con tus notas y subrayados."}
  catch(e){a.textContent="No se ha podido preparar el archivo. Inténtalo de nuevo."}}
 $("xls").onclick=()=>exporta("excel");$("doc").onclick=()=>exporta("word");
-try{ses=JSON.parse(sessionStorage.getItem(KEY))}catch{}if(ses?.t)carga();
+try{ses=JSON.parse(sessionStorage.getItem(KEY)||localStorage.getItem(KEY))}catch{}if(ses?.t)carga();
 }

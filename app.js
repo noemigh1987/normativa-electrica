@@ -201,7 +201,7 @@ function inicia(){
   l.append(el("p","cuando",lejos(f)+(tipo?" · "+tipo:"")),el("h3","",corta(f)),el("p","que",x));
   for(const k of ks){const m=N.find(z=>clave(z)==k);if(!m)continue;(prox[k]||=[]).push(f);const b=el("button","ir",m.t);b.type="button";b.onclick=()=>irA(k);l.append(b)}
   l.append(boton("cal","Añadir al calendario",()=>calendario([[f,x,ks,tipo]])));$("fechas").append(l)}
- $("caltodas").onclick=()=>calendario(D.fechas.filter(z=>z[0]>=hoy));
+ $("caltodas").onclick=()=>avisos(D.fechas.filter(z=>z[0]>=hoy));
  const Z=D.guias||[];$("guias").hidden=!Z.length;$("gbot").replaceChildren(...Z.map(g=>boton("",g.t,()=>guia(g))));
  $("crono").hidden=!$("fechas").children.length;flechas();
  enlaza();opciones();
@@ -215,6 +215,20 @@ async function calendario(F){
  L.push("END:VCALENDAR");const a=new File([L.map(dob).join("\r\n")+"\r\n"],F.length>1?"fechas-normativa.ics":"normativa-"+F[0][0]+".ics",{type:"text/calendar"});
  if(matchMedia("(pointer:coarse)").matches&&navigator.canShare?.({files:[a]}))try{return await navigator.share({files:[a]})}catch(e){if(e.name=="AbortError")return}
  const u=URL.createObjectURL(a),h=el("a");h.href=u;h.download=a.name;document.body.append(h);h.click();h.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+/* Avisos por correo y calendario al que suscribirse: el enlace es privado de cada persona */
+async function avisos(F){
+ const yo=++abierto,B=$("dcuerpo");$("dtit").textContent="Avisos y calendario";B.replaceChildren(el("p","","Cargando…"));$("detalle").showModal();
+ const pinta=a=>{const u=C.url+"/functions/v1/avisos?k="+a.enlace,s=el("section","vidrio"),ms=el("p","avm");ms.setAttribute("role","status");
+  const o=el("ol","pasos");for(const t of["Pulsa «Copiar el enlace».","Abre el calendario de Outlook y elige «Agregar calendario» y después «Suscribirse desde la web».","Pega el enlace, ponle el nombre «Normativa eléctrica» y pulsa «Importar»."])o.append(el("li","",t));
+  const i=el("input");i.readOnly=true;i.value=u;i.setAttribute("aria-label","Enlace privado del calendario");i.onfocus=()=>i.select();
+  const k=el("div","acc");k.append(boton("pri","Copiar el enlace",async()=>{try{await navigator.clipboard.writeText(u);ms.textContent="Enlace copiado."}catch{i.focus();ms.textContent="No se ha podido copiar solo. Cópialo del recuadro."}}),lk("Abrir el calendario de Outlook","https://outlook.live.com/calendar/","of"),
+   boton("","Cambiar el enlace",async b=>{if(b.dataset.ok!="1"){b.dataset.ok="1";b.textContent="Confirmar: el anterior dejará de funcionar";return}b.disabled=true;try{const n=await rpc("mis_avisos",{p_renovar:true});if(yo==abierto)pinta(n)}catch{b.disabled=false;ms.textContent="No se ha podido cambiar."}}));
+  s.append(el("h3","","Calendario de Outlook"),el("p","n","Te suscribes una vez y las fechas nuevas aparecen solas. Outlook lo actualiza cada pocas horas, aunque a veces tarda más de un día."),o,i,k,ms,el("p","n","No compartas el enlace: quien lo tenga puede ver estas fechas, pero no el resto de la web."));
+  const c=el("section","vidrio"),l=el("label","check"),h=el("input"),mc=el("p","avm");mc.setAttribute("role","status");h.type="checkbox";h.checked=a.correo;h.onchange=async()=>{const v=h.checked;h.disabled=true;try{await rpc("mis_avisos",{p_correo:v});mc.textContent=v?"Avisos encendidos.":"Avisos apagados."}catch{h.checked=!v;mc.textContent="No se ha podido guardar."}h.disabled=false};l.append(h,"Recibir avisos por correo");
+  c.append(el("h3","","Avisos por correo"),el("p","n","Solo cuando hay una norma nueva, un cambio o un plazo cercano. "+(a.enviado?"Último correo: "+dia(new Date(a.enviado).toLocaleDateString("sv-SE"))+".":"Todavía no se ha enviado ninguno.")),l,mc);
+  const d=el("section","vidrio");d.append(el("h3","","Guardar las fechas una sola vez"),el("p","n","Para otros calendarios. Se guardan las de hoy y no se actualizan."),boton("","Todas al calendario",()=>calendario(F)));
+  B.replaceChildren(s,c,d);B.scrollTop=0};
+ try{const a=await rpc("mis_avisos",{});if(yo==abierto)pinta(a)}catch{if(yo==abierto)B.replaceChildren(el("p","","No se ha podido cargar. Cierra y vuelve a intentarlo."))}}
 /* Guías por tema: lo esencial, las normas que mandan y, automático, lo reciente y lo que está en trámite */
 function guia(g){
  ++abierto;const B=$("dcuerpo");$("dtit").textContent=g.t;B.replaceChildren();if(!$("detalle").open)$("detalle").showModal();

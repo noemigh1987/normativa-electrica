@@ -85,6 +85,7 @@ article p{max-width:68ch;margin-bottom:var(--e1)}.capa .r{font:var(--t-l);max-wi
 .cal{height:auto;min-height:32px;margin-top:var(--e1);padding:var(--e1) 0;background:none!important;box-shadow:none;font:600 14px/16px var(--f);color:var(--lnk);text-decoration:underline;text-underline-offset:4px}
 .trozo{display:block;width:100%;height:auto;margin-top:var(--e1);padding:var(--e2);text-align:left;font:var(--t-s);box-shadow:none}.trozo b{display:block;font:600 16px/24px var(--f)}
 mark{background:#d9f28f47;color:#f7ffdd;border-radius:4px;padding:0 2px}.leer p{max-width:72ch;margin-bottom:var(--e2);overflow-wrap:anywhere}
+.pasos{margin:var(--e2) 0;padding-left:var(--e3)}.pasos li{padding:0 0 var(--e1) var(--e1);max-width:68ch}#dcuerpo .check{margin-top:var(--e1)}
 /* Mis normas */
 .mia{display:flex;flex-wrap:wrap;gap:var(--e1);align-items:center;margin-top:var(--e2)}.mia button,.mia select{height:40px;font:600 14px/24px var(--f)}.mia select{width:auto}
 .afecta[aria-pressed=true]{background:#d9f28f33;box-shadow:inset 0 0 0 1px var(--top);color:#eefac8}

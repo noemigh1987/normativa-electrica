@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Normativa"><meta name="theme-color" content="#04201d">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;600&display=swap">
-<link rel="stylesheet" href="estilo.css?v=9"></head><body><div id="fondo" aria-hidden="true"><div id="luz"></div></div>
+<link rel="stylesheet" href="estilo.css?v=10"></head><body><div id="fondo" aria-hidden="true"><div id="luz"></div></div>
 <main id="acceso"><div class="vidrio"><h1>Normativa eléctrica</h1><p>Entra para consultar las normas, tus notas y tus subrayados.</p>
 <form id="entrar"><label>Usuario (correo electrónico)<input id="correo" type="email" autocomplete="username" required></label>
 <label>Contraseña<input id="clave" type="password" autocomplete="current-password" required></label>
@@ -23,7 +23,7 @@
 <label>Mis normas<select id="mias"><option value="">Todas</option><option value="afecta">Me afectan</option><option value="pendiente">Pendientes</option><option value="leida">Leídas</option><option value="nota">Con notas o subrayados</option></select></label></form>
 <div class="bar" id="barra"><p id="cuenta" aria-live="polite">Cargando las normas…</p>
 <label class="check"><input id="top" type="checkbox">Solo las más importantes</label>
-<button id="limpiar" type="button">Quitar filtros</button><span class="grupo" role="group" aria-label="Exportar los resultados"><button id="xls" type="button">Excel</button><button id="doc" type="button">Word</button><button id="copiar" type="button">Copiar</button></span></div><p id="avisoexp" role="status"></p></section>
+<button id="limpiar" type="button">Quitar filtros</button><span class="grupo" role="group" aria-label="Exportar los resultados"><button id="xls" type="button">Excel</button><button id="doc" type="button">Word</button><button id="copiar" type="button">Copiar</button></span><button id="copia" type="button">Copia de seguridad</button></div><p id="avisoexp" role="status"></p></section>
 <div id="pest" class="vidrio" role="group" aria-label="Situación de las normas"></div>
 <div id="lista"></div><button id="mas" class="vidrio" type="button" hidden>Ver más</button></main>
 <footer class="ancho vidrio"><p id="pie"></p>
@@ -36,4 +36,4 @@
 <button id="vquita" type="button" disabled>Quitar subrayado</button><button id="vmenos" type="button" aria-label="Reducir">−</button><button id="vmas" type="button" aria-label="Ampliar">+</button>
 <button id="vbaja" type="button">Descargar</button><button id="vcierra" type="button">Cerrar</button></div><p id="vmsg" role="status"></p><div id="hojas"></div></dialog>
 <script src="config.js"></script>
-<script src="app.js?v=8"></script></body></html>
+<script src="app.js?v=9"></script></body></html>

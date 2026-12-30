@@ -9,7 +9,7 @@ let N=[],vis=[],D={},H=null,LIM=60;
 const clave=x=>x.id||x.t,prox={},fichas=new Map(),corta=f=>+f.slice(8)+" "+M[+f.slice(5,7)-1].slice(0,3)+" "+f.slice(0,4);
 const marca=e=>{const suave=!matchMedia("(prefers-reduced-motion:reduce)").matches;e.scrollIntoView({behavior:suave?"smooth":"auto",block:"center",inline:"center"});e.tabIndex=-1;e.focus({preventScroll:true});e.classList.remove("aqui");void e.offsetWidth;e.classList.add("aqui")};
 const flechas=()=>{const f=$("fechas"),m=f.scrollWidth-f.clientWidth;$("cant").disabled=f.scrollLeft<4;$("csig").disabled=f.scrollLeft>m-4;document.querySelector(".flechas").hidden=m<4};
-const ids=["q","tema","org","ano","mias"];
+const ids=["q","tema","org","ano","est","mias"];
 const GOB="Gobierno y ministerios",notas=new Map(),hace=new Map(),recibe=new Map(),est0={marcada:false,estado:null,nota:"",pdfs:[]};let notasOk=true,textos=()=>{};
 /* Todo es compartido: notas, marcas y subrayados de las demás personas con acceso, solo para leer */
 let otros=[];const deOtros=new Map(),subO=new Map();
@@ -39,7 +39,7 @@ function enlaza(){
  for(const L of S.values()){const P=L.filter(x=>!jefe.has(x));if(P.length<3)continue;P.sort((a,b)=>despues(a,b)?-1:1);ediciones.set(P[0],P.slice(1));for(const x of P.slice(1))jefe.set(x,[P[0]])}}
 const raices=(x,v=new Set())=>{if(v.has(x))return[];v.add(x);const j=jefe.get(x);return j?[...new Set(j.flatMap(b=>raices(b,v)))]:[x]};
 const lugar=x=>{if(x.e=="En trámite")return"tramite";const R=raices(x);return(R.length?R:[x]).some(r=>!muerta(r))?"aprobadas":"fuera"};
-const cumple=(x,t,o,k,y,m)=>{if(t&&!x.tema.includes(t)||o&&x.org!=o||k&&x.k!=1||y&&!x.f.startsWith(y))return false;if(!m)return true;const z=mia(x);return m=="afecta"?z.marcada:m=="ajena"?ajenos(x).length>0:m=="nota"?!!z.nota||docs(x).some(d=>subr.has(d[0])):z.estado==m};
+const cumple=(x,t,o,k,y,m)=>{if(t&&!x.tema.includes(t)||o&&x.org!=o||k&&x.k!=1||y&&!x.f.startsWith(y))return false;if(!m)return true;const z=mia(x);return(!m.a||z.marcada)&&(!m.e||(m.e=="sin"?!z.estado:z.estado==m.e))&&(!m.n||(m.n=="ajena"?ajenos(x).length>0:!!z.nota||docs(x).some(d=>subr.has(d[0]))))};
 /* Buscar dentro del texto oficial: la base devuelve las normas con coincidencias y aquí se ordenan */
 let txt={q:"",r:null,mal:false},espera=0,pedido=0;
 const consulta=()=>{const q=$("q").value.trim();return q.length>2?q:""};
@@ -67,7 +67,7 @@ async function articulo(x,t,q){const yo=++abierto,B=$("dcuerpo");$("dtit").textC
   const k=el("div","acc");k.append(lk("Abrir en el BOE",a.fuente=="c"?"https://www.boe.es/buscar/act.php?id="+x.id+(a.bloque?"#"+a.bloque:""):"https://www.boe.es/buscar/doc.php?id="+x.id,"of"),boton("","Ver la norma",()=>{$("detalle").close();irA(clave(x))}));s.append(k);B.replaceChildren(s);B.scrollTop=0;B.querySelector("mark")?.scrollIntoView({block:"center"})}
  catch{if(yo==abierto)B.replaceChildren(el("p","","No se ha podido cargar. Cierra y vuelve a intentarlo."))}}
 function filtra(){
- const w=norm($("q").value).split(/\s+/).filter(Boolean),t=$("tema").value,o=$("org").value,k=$("top").checked,y=$("ano").value,m=$("mias").value;hayFiltro=!!(w.length||t||o||k||y||m);
+ const w=norm($("q").value).split(/\s+/).filter(Boolean),t=$("tema").value,o=$("org").value,k=$("top").checked,y=$("ano").value,m=$("afe").checked||$("est").value||$("mias").value?{a:$("afe").checked,e:$("est").value,n:$("mias").value}:null;hayFiltro=!!(w.length||t||o||k||y||m);
  const T=N.filter(x=>w.every(p=>x._.includes(p))&&cumple(x,t,o,k,y,m));
  const lim=new Date(D.revisado+"T12:00");lim.setDate(lim.getDate()-30);const desde=lim.toISOString().slice(0,10);
  const G={ultimas:T.filter(x=>x.e!="En trámite"&&x.f>=desde),tramite:[],aprobadas:[],fuera:[],fecha:T};for(const x of T)G[lugar(x)].push(x);
@@ -82,7 +82,7 @@ function dibuja1(){
  $("cuenta").textContent=(vis.length==1?"1 resultado":vis.length.toLocaleString("es-ES")+" resultados")+(H===null?" (cargando años anteriores…)":"");$("mas").hidden=true;
  const L=$("lista");L.replaceChildren();fichas.clear();
  if(pest=="texto"&&!(txt.q==consulta()&&txt.r)){L.append(el("p","nada vidrio",txt.mal?"No se ha podido buscar dentro del texto. Inténtalo de nuevo o usa palabras más concretas.":"Buscando dentro del texto de las normas…"));return}
- if(!vis.length){L.append(el("p","nada vidrio",$("mias").value?"Aún no tienes normas aquí. Usa los botones «Me afecta», «Estado» o «Añadir nota» de cada norma.":"Ninguna norma coincide. Prueba con otra palabra o quita algún filtro."));return}
+ if(!vis.length){L.append(el("p","nada vidrio",$("afe").checked||$("est").value||$("mias").value?"Ninguna norma cumple estos filtros. Se asignan en cada norma con los botones «Me afecta», «Estado» y «Añadir nota».":"Ninguna norma coincide. Prueba con otra palabra o quita algún filtro."));return}
  pest=="ultimas"?ultimas(L):pest=="tramite"?tramite(L):pest=="fecha"?porFecha(L):pest=="texto"?porTexto(L):porTemas(L)}
 function ultimas(L){let d="",P;const S=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
  L.append(el("p","guia","Normas publicadas en los últimos 30 días, de la más reciente a la más antigua."));
@@ -114,7 +114,7 @@ function familia(x){
  bloque("Ediciones anteriores",(ediciones.get(x)||[]).map(y=>[y,"Anterior"]));
  return O}
 function irA(k){const x=N.find(z=>clave(z)==k);if(!x)return;let a=fichas.get(k);
- if(!a?.isConnected||a.closest("details:not([open])")){ids.forEach(i=>$(i).value="");$("top").checked=false;pest=lugar(x);let r=x;const cam=[];if(pest!="tramite"){const v=new Set();while(jefe.get(r)&&!v.has(r)){v.add(r);cam.unshift(r);r=jefe.get(r).find(b=>lugar(b)==pest)||jefe.get(r)[0]}abiertos.add(temaDe(r))}pinta();
+ if(!a?.isConnected||a.closest("details:not([open])")){ids.forEach(i=>$(i).value="");$("top").checked=$("afe").checked=false;pest=lugar(x);let r=x;const cam=[];if(pest!="tramite"){const v=new Set();while(jefe.get(r)&&!v.has(r)){v.add(r);cam.unshift(r);r=jefe.get(r).find(b=>lugar(b)==pest)||jefe.get(r)[0]}abiertos.add(temaDe(r))}pinta();
   if(pest!="tramite"){const d=[...document.querySelectorAll(".tema")].find(z=>z.dataset.t==temaDe(r));if(d){d.open=true;d._llena();for(const c of[...d.children]){const z=c.tagName=="DETAILS"?c.lastElementChild:c;if(c.tagName=="DETAILS"&&!z.dataset.ok)c._llena();if(z._hasta?.(r)){if(c.tagName=="DETAILS")c.open=true;break}}}
    for(const h of cam){const p=fichas.get(clave(jefe.get(h).includes(r)?r:jefe.get(h)[0]));for(const g of p?.querySelectorAll(":scope .familia")||[]){g._llena();const f=[...g.children].find(q=>q._x==h);if(f){g.open=true;f.open=true;f._llena();break}}r=h}}
   a=fichas.get(k)}
@@ -269,10 +269,10 @@ async function novedades(){
  const u=el("ul","refs");let i=0;const b=boton("otros","",()=>mas()),mas=()=>{for(const[x,t,T,m]of L.slice(i,i+=5)){const l=el("li",T.length||m?"afe":"");l.append(boton("enlace",x.t,()=>irA(clave(x))),el("p","n",t+" · "+corta(x.f)));if(m)l.append(el("p","avisa","★ La tienes marcada con «Me afecta»"));for(const[y,w]of T)l.append(el("p","avisa","★ "+w+": "+y.t));u.append(l)}b.hidden=i>=L.length;b.textContent="Ver más (quedan "+(L.length-i)+")"};
  S.append(u,b);mas();S.hidden=false}
 $("filtros").onsubmit=e=>e.preventDefault();for(const[p,n]of PEST){const b=boton("",n+" ",()=>{pest=p;LIM=60;filtra();dibuja1()});b.id="p-"+p;b.append(el("span"));$("pest").append(b)}
-$("filtros").oninput=pinta;$("top").onchange=pinta;$("mas").onclick=()=>{const n=LIM;LIM+=60;dibuja1();const a=vis[n]&&fichas.get(clave(vis[n]));if(a){a.tabIndex=-1;a.focus({preventScroll:true})}};
+$("filtros").oninput=pinta;$("top").onchange=$("afe").onchange=pinta;$("mas").onclick=()=>{const n=LIM;LIM+=60;dibuja1();const a=vis[n]&&fichas.get(clave(vis[n]));if(a){a.tabIndex=-1;a.focus({preventScroll:true})}};
 $("fechas").addEventListener("scroll",flechas,{passive:true});addEventListener("resize",flechas);
 for(const[i,d]of[["cant",-1],["csig",1]])$(i).onclick=()=>$("fechas").scrollBy({left:d*$("fechas").clientWidth*.75,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
-$("limpiar").onclick=()=>{ids.forEach(i=>$(i).value="");$("top").checked=false;abiertos.clear();pinta()};
+$("limpiar").onclick=()=>{ids.forEach(i=>$(i).value="");$("top").checked=$("afe").checked=false;abiertos.clear();pinta()};
 $("copiar").onclick=async()=>{const b=$("copiar"),t=vis.map(x=>"• "+x.t+" ("+x.e.toLowerCase()+", "+dia(x.f)+")\n"+[x.n,x.r].filter(Boolean).join("\n")+(x.clave?"\nPlazo o vigencia: "+x.clave+".":"")+"\n"+x.u).join("\n\n");
  try{await navigator.clipboard.writeText(t);b.textContent="Copiado"}catch{b.textContent="No se pudo copiar"}setTimeout(()=>b.textContent="Copiar",2000)};
 addEventListener("pointermove",e=>{if(e.pointerType=="mouse"){const f=$("fondo").style;f.setProperty("--x",e.clientX+"px");f.setProperty("--y",e.clientY+"px")}},{passive:true});

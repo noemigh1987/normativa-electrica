@@ -19,7 +19,7 @@ function cuentaCambios(L){for(const c of L){hace.set(c.norma,(hace.get(c.norma)|
 function opciones(){for(const[i,v]of[["tema",N.flatMap(x=>x.tema)],["org",N.map(x=>x.org)]]){const s=$(i),a=s.value;s.length=1;[...new Set(v)].sort((a,b)=>a.localeCompare(b,"es")).forEach(x=>s.append(new Option(x,x)));s.value=a}
  const s=$("ano"),a=s.value,c={};for(const x of N)c[x.f.slice(0,4)]=1+(c[x.f.slice(0,4)]||0);s.replaceChildren(new Option("Todos",""),...Object.keys(c).sort().reverse().map(y=>new Option(y,y)));s.value=a}
 /* Orden: tres pestañas por situación; en las dos últimas, por tema y con cada norma junto a las que la modifican */
-const PEST=[["ultimas","Últimas publicadas"],["tramite","En trámite"],["aprobadas","Aprobadas"],["fuera","Ya no vigentes"],["fecha","Todo por fecha"]];
+const PEST=[["ultimas","Últimas publicadas"],["tramite","En trámite"],["aprobadas","Aprobadas"],["fuera","Ya no vigentes"],["fecha","Todo por fecha"],["texto","Dentro del texto"]];
 const TEMAS=["Autoconsumo y comunidades","Acceso y conexión","Territorios no peninsulares","Nuclear","Factura y consumidores","Renovables y almacenamiento","Fiscalidad","Industria y eficiencia","Redes","Mercado y operación","General"];
 const ORDEN=["Factura y consumidores","Autoconsumo y comunidades","Acceso y conexión","Renovables y almacenamiento","Redes","Mercado y operación","Industria y eficiencia","Territorios no peninsulares","Fiscalidad","Nuclear","General"];
 let pest="ultimas",hijos=new Map(),porId=new Map(),jefe=new Map(),ediciones=new Map(),pasan=new Set(),hayFiltro=false;const abiertos=new Set(),cuantas=new Map();
@@ -35,21 +35,51 @@ function enlaza(){
  for(const L of S.values()){const P=L.filter(x=>!jefe.has(x));if(P.length<3)continue;P.sort((a,b)=>despues(a,b)?-1:1);ediciones.set(P[0],P.slice(1));for(const x of P.slice(1))jefe.set(x,[P[0]])}}
 const raices=(x,v=new Set())=>{if(v.has(x))return[];v.add(x);const j=jefe.get(x);return j?[...new Set(j.flatMap(b=>raices(b,v)))]:[x]};
 const lugar=x=>{if(x.e=="En trámite")return"tramite";const R=raices(x);return(R.length?R:[x]).some(r=>!muerta(r))?"aprobadas":"fuera"};
+const cumple=(x,t,o,k,y,m)=>{if(t&&!x.tema.includes(t)||o&&x.org!=o||k&&x.k!=1||y&&!x.f.startsWith(y))return false;if(!m)return true;const z=mia(x);return m=="afecta"?z.marcada:m=="nota"?!!z.nota||docs(x).some(d=>subr.has(d[0])):z.estado==m};
+/* Buscar dentro del texto oficial: la base devuelve las normas con coincidencias y aquí se ordenan */
+let txt={q:"",r:null,mal:false},espera=0,pedido=0;
+const consulta=()=>{const q=$("q").value.trim();return q.length>2?q:""};
+const rpc=async(f,b)=>{const r=await priv("/rest/v1/rpc/"+f,{method:"POST",body:JSON.stringify(b)});if(!r.ok)throw 0;return r.json()};
+function buscaTexto(q){if(txt.q==q)return;txt={q,r:null,mal:false};clearTimeout(espera);const yo=++pedido;
+ espera=setTimeout(async()=>{let r=null;try{r=new Map((await rpc("busca_texto",{q})).map(([i,a,b])=>[i,[a,b]]))}catch{}if(yo!=pedido)return;txt={q,r,mal:!r};
+  if(consulta()!=q)return;if(pest=="texto"){LIM=60;filtra();dibuja1()}else{const a=vis;filtra();vis=a}},450)}
+function textoOrden(G,w,t,o,k,y,m){const L=[];for(const x of N){const h=x.id&&txt.r.get(x.id);if(h&&cumple(x,t,o,k,y,m))L.push([x,(w.every(p=>norm(x.t).includes(p))?6:0)+Math.min(h[1],5)*2+(muerta(x)?-6:0)+(x.k==1?4:0)+Math.log2(1+h[0])+(+x.f.slice(0,4)-2000)/15])}
+ return L.sort((a,b)=>b[1]-a[1]).map(z=>z[0])}
+const pon=(p,s)=>{s.split(/⟦|⟧/).forEach((z,i)=>z&&p.append(i%2?el("mark","",z):z));return p};
+function porTexto(L){const q=txt.q,V=[...vis];let n=0;
+ L.append(el("p","guia","Normas que dicen eso en sus artículos. Pulsa un artículo para leerlo entero. Para buscar una frase exacta, ponla entre comillas."));
+ const P=el("section","panel vidrio"),b=boton("otros","",()=>sigue());P.append(b);L.append(P);
+ async function sigue(){const X=V.slice(n,n+=15),C=X.map(x=>{const a=el("article","hallazgo"),s=el("div","lado"),c=el("div");s.append(el("b","",dia(x.f)),el("span","",x.org),el("br"),el("span","est"+(x.e=="Aprobada"?"":x.e=="No consta derogada"?" g":" x"),x.e));
+   const h=txt.r.get(x.id)[0];c.append(el("h3","",x.t),el("p","n",h==1?"1 artículo o apartado":h+" artículos o apartados"));const z=el("div");z.append(el("p","n","Cargando…"));const k=el("div","acc");k.append(boton("","Ver la norma",()=>irA(clave(x))));if(ampl.has(nk(x)))k.append(boton("","Resumen ampliado",()=>ampliado(x)));c.append(z,k);a.append(s,c);return[x,a,z]});
+  b.before(...C.map(z=>z[1]));b.hidden=n>=V.length;b.textContent="Ver más normas (quedan "+(V.length-n).toLocaleString("es-ES")+")";
+  try{const T=await rpc("busca_trozos",{q,ids:X.map(x=>x.id),por:3});
+   for(const[x,,z]of C){z.replaceChildren();for(const t of T.filter(t=>t.id==x.id)){const e=boton("trozo","",()=>articulo(x,t,q));e.append(el("b","",t.titulo||"Texto"),pon(el("span"),t.trozo));z.append(e)}
+    const h=txt.r?.get(x.id)?.[0];if(h>3)z.append(el("p","n","Se muestran los 3 más parecidos de "+h+"."))}}
+  catch{for(const[,,z]of C)z.replaceChildren(el("p","n","No se ha podido cargar este texto."))}}
+ sigue()}
+async function articulo(x,t,q){const yo=++abierto,B=$("dcuerpo");$("dtit").textContent=x.t;B.replaceChildren(el("p","","Cargando…"));if(!$("detalle").open)$("detalle").showModal();
+ try{const a=(await rpc("lee_articulo",{q,p_id:x.id,p_n:t.n}))[0];if(yo!=abierto)return;if(!a)throw 0;const s=el("section","vidrio leer");s.append(el("h3","",a.titulo||"Texto"),el("p","n",a.fuente=="c"?"Texto consolidado del BOE, con las modificaciones ya incorporadas.":"Texto tal como se publicó. No incluye cambios posteriores."));
+  for(const z of a.texto.split("\n"))if(z.trim())s.append(pon(el("p"),z));
+  const k=el("div","acc");k.append(lk("Abrir en el BOE",a.fuente=="c"?"https://www.boe.es/buscar/act.php?id="+x.id+(a.bloque?"#"+a.bloque:""):"https://www.boe.es/buscar/doc.php?id="+x.id,"of"),boton("","Ver la norma",()=>{$("detalle").close();irA(clave(x))}));s.append(k);B.replaceChildren(s);B.scrollTop=0;B.querySelector("mark")?.scrollIntoView({block:"center"})}
+ catch{if(yo==abierto)B.replaceChildren(el("p","","No se ha podido cargar. Cierra y vuelve a intentarlo."))}}
 function filtra(){
  const w=norm($("q").value).split(/\s+/).filter(Boolean),t=$("tema").value,o=$("org").value,k=$("top").checked,y=$("ano").value,m=$("mias").value;hayFiltro=!!(w.length||t||o||k||y||m);
- const T=N.filter(x=>{if(t&&!x.tema.includes(t)||o&&x.org!=o||k&&x.k!=1||y&&!x.f.startsWith(y)||!w.every(p=>x._.includes(p)))return false;if(!m)return true;const z=mia(x);return m=="afecta"?z.marcada:m=="nota"?!!z.nota||docs(x).some(d=>subr.has(d[0])):z.estado==m});
+ const T=N.filter(x=>w.every(p=>x._.includes(p))&&cumple(x,t,o,k,y,m));
  const lim=new Date(D.revisado+"T12:00");lim.setDate(lim.getDate()-30);const desde=lim.toISOString().slice(0,10);
  const G={ultimas:T.filter(x=>x.e!="En trámite"&&x.f>=desde),tramite:[],aprobadas:[],fuera:[],fecha:T};for(const x of T)G[lugar(x)].push(x);
- for(const[p,n]of PEST){const b=$("p-"+p);b.querySelector("span").textContent=G[p].length.toLocaleString("es-ES");b.setAttribute("aria-pressed",p==pest)}
+ const Q=consulta(),bt=$("p-texto");bt.hidden=!Q;$("pest").classList.toggle("seis",!!Q);if(!Q&&pest=="texto")pest="ultimas";
+ G.texto=Q&&txt.q==Q&&txt.r?textoOrden(G,w,t,o,k,y,m):[];if(Q)buscaTexto(Q);
+ for(const[p,n]of PEST){const b=$("p-"+p);b.querySelector("span").textContent=p=="texto"&&Q&&!(txt.q==Q&&txt.r)?(txt.q==Q&&txt.mal?"Error":"Buscando…"):G[p].length.toLocaleString("es-ES");b.setAttribute("aria-pressed",p==pest)}
  vis=G[pest];pasan=new Set(T);return G}
 function pinta(){LIM=60;cuantas.clear();const G=filtra();
- if(hayFiltro&&!vis.length){const p=PEST.find(([p])=>G[p].length);if(p){pest=p[0];filtra()}}
+ if(hayFiltro&&!vis.length){const p=PEST.find(([p])=>G[p].length);if(p){pest=p[0];filtra()}else if(consulta()&&!txt.r&&!txt.mal){pest="texto";filtra()}}
  dibuja1()}
 function dibuja1(){
  $("cuenta").textContent=(vis.length==1?"1 resultado":vis.length.toLocaleString("es-ES")+" resultados")+(H===null?" (cargando años anteriores…)":"");$("mas").hidden=true;
  const L=$("lista");L.replaceChildren();fichas.clear();
+ if(pest=="texto"&&!(txt.q==consulta()&&txt.r)){L.append(el("p","nada vidrio",txt.mal?"No se ha podido buscar dentro del texto. Inténtalo de nuevo o usa palabras más concretas.":"Buscando dentro del texto de las normas…"));return}
  if(!vis.length){L.append(el("p","nada vidrio",$("mias").value?"Aún no tienes normas aquí. Usa los botones «Me afecta», «Estado» o «Añadir nota» de cada norma.":"Ninguna norma coincide. Prueba con otra palabra o quita algún filtro."));return}
- pest=="ultimas"?ultimas(L):pest=="tramite"?tramite(L):pest=="fecha"?porFecha(L):porTemas(L)}
+ pest=="ultimas"?ultimas(L):pest=="tramite"?tramite(L):pest=="fecha"?porFecha(L):pest=="texto"?porTexto(L):porTemas(L)}
 function ultimas(L){let d="",P;const S=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
  L.append(el("p","guia","Normas publicadas en los últimos 30 días, de la más reciente a la más antigua."));
  for(const x of[...vis].sort((a,b)=>a.f<b.f?1:a.f>b.f?-1:0)){if(x.f!=d){d=x.f;P=el("section","panel vidrio");P.append(el("h2","mes",S[new Date(d+"T12:00").getDay()]+", "+dia(d)));L.append(P)}P.append(ficha(x))}}
@@ -133,7 +163,7 @@ async function historico(){
   const ya=new Set(N.map(x=>x.id));
   for(const r of T){const x=N.find(z=>z.id==r.id);if(x){x.toca=r.toca;x.solo=r.solo;x.serie=r.serie;x.rango=r.rango}}
   H=T.filter(r=>!ya.has(r.id)).map(r=>{const e=estado(r),x={h:1,id:r.id,f:r.f,t:r.nombre||r.titulo,n:r.nombre?r.titulo:"",r:r.resumen||"",q:"",clave:r.f_derogacion?"derogada con efectos de "+dia(r.f_derogacion).replace(/^(.*?)( de \d{4})?$/,(m,a)=>a+" de "+r.f_derogacion.slice(0,4)):"",tema:r.temas,org:r.org,e,k:r.clave?1:0,rango:r.rango,toca:r.toca,solo:r.solo,serie:r.serie,mat:r.materias,voz:[],u:"https://www.boe.es/buscar/doc.php?id="+r.id};x._=norm([x.t,x.n,x.r,x.org,x.id,x.e,x.tema.join(" "),(r.materias||[]).join(" ")].join(" "));return x});
-  N=[...N,...H].sort((a,b)=>a.f<b.f?1:a.f>b.f?-1:0);enlaza();opciones();textos();pinta()}
+  N=[...N,...H].sort((a,b)=>a.f<b.f?1:a.f>b.f?-1:0);enlaza();opciones();textos();pinta();novedades()}
  catch{H=[];pinta();$("avisoexp").textContent="No se han podido cargar las normas anteriores a "+D.revisado.slice(0,4)+". Vuelve a cargar la página."}}
 const C=window.CONFIG,KEY="acceso-normativa";
 const api=(p,o={},t)=>fetch(C.url+p,{...o,cache:"no-store",headers:{apikey:C.clave,"Content-Type":"application/json",...(o.headers||{}),...(t?{Authorization:"Bearer "+t}:{})}});
@@ -170,10 +200,46 @@ function inicia(){
  for(const[f,x,ks=[],tipo=""]of D.fechas.filter(z=>z[0]>=hoy).sort((a,b)=>a[0]<b[0]?-1:1)){const l=el("li",tipo=="Alegaciones"?"aleg":"");l.id="f"+f;
   l.append(el("p","cuando",lejos(f)+(tipo?" · "+tipo:"")),el("h3","",corta(f)),el("p","que",x));
   for(const k of ks){const m=N.find(z=>clave(z)==k);if(!m)continue;(prox[k]||=[]).push(f);const b=el("button","ir",m.t);b.type="button";b.onclick=()=>irA(k);l.append(b)}
-  $("fechas").append(l)}
+  l.append(boton("cal","Añadir al calendario",()=>calendario([[f,x,ks,tipo]])));$("fechas").append(l)}
+ $("caltodas").onclick=()=>calendario(D.fechas.filter(z=>z[0]>=hoy));
+ const Z=D.guias||[];$("guias").hidden=!Z.length;$("gbot").replaceChildren(...Z.map(g=>boton("",g.t,()=>guia(g))));
  $("crono").hidden=!$("fechas").children.length;flechas();
  enlaza();opciones();
  pinta()}
+/* Archivo de calendario con días completos y aviso la víspera a las 9:00 */
+async function calendario(F){
+ const T=s=>s.replace(/([\\;,])/g,"\\$1").replace(/\n/g,"\\n"),dob=l=>{let o="",c="",n=0;for(const ch of l){const b=new TextEncoder().encode(ch).length;if(n+b>73){o+=c+"\r\n ";c="";n=1}c+=ch;n+=b}return o+c},ya=new Date().toISOString().replace(/[-:]|\.\d+/g,"");
+ const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Normativa electrica//ES","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+ for(const[f,x,ks=[],tipo=""]of F){const s=new Date(f+"T12:00Z");s.setUTCDate(s.getUTCDate()+1);const q=ks.map(k=>N.find(z=>clave(z)==k)).filter(Boolean).map(m=>m.t+(m.u?"\n"+m.u:"")).join("\n\n");let h=0;for(const c of f+x)h=h*31+c.charCodeAt(0)>>>0;
+  L.push("BEGIN:VEVENT","UID:"+f+"-"+h+"@normativa-electrica","DTSTAMP:"+ya,"DTSTART;VALUE=DATE:"+f.replace(/-/g,""),"DTEND;VALUE=DATE:"+s.toISOString().slice(0,10).replace(/-/g,""),"SUMMARY:"+T((/^(Entra en vigor|Plazo)$/.test(tipo)?tipo+": ":"")+x),"DESCRIPTION:"+T(q),"TRANSP:TRANSPARENT","BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+T(x),"TRIGGER:-PT15H","END:VALARM","END:VEVENT")}
+ L.push("END:VCALENDAR");const a=new File([L.map(dob).join("\r\n")+"\r\n"],F.length>1?"fechas-normativa.ics":"normativa-"+F[0][0]+".ics",{type:"text/calendar"});
+ if(matchMedia("(pointer:coarse)").matches&&navigator.canShare?.({files:[a]}))try{return await navigator.share({files:[a]})}catch(e){if(e.name=="AbortError")return}
+ const u=URL.createObjectURL(a),h=el("a");h.href=u;h.download=a.name;document.body.append(h);h.click();h.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+/* Guías por tema: lo esencial, las normas que mandan y, automático, lo reciente y lo que está en trámite */
+function guia(g){
+ ++abierto;const B=$("dcuerpo");$("dtit").textContent=g.t;B.replaceChildren();if(!$("detalle").open)$("detalle").showModal();
+ const va=x=>()=>{$("detalle").close();irA(clave(x))},sec=(t,s)=>{const c=el("section","vidrio");c.append(el("h3","",t));if(s)c.append(el("p","n",s));B.append(c);return c};
+ const fila=(x,v)=>{const l=el("li"),z=mia(x);l.append(boton("enlace",x.t,va(x)),el("p","n",[v,corta(x.f),muerta(x)?x.e:"",z.marcada?"★ Me afecta":""].filter(Boolean).join(" · ")));return l};
+ const a=sec("Cómo está hoy",g.i),d=el("dl","ampl");for(const[q,r]of g.hoy)d.append(el("dt","",q),el("dd","",r));a.append(d);
+ const M=g.n.map(([id,p])=>[N.find(x=>x.id==id),p]).filter(z=>z[0]);if(M.length){const c=sec("Las normas que mandan","Pulsa una para ir a su ficha, con el resumen y el PDF."),u=el("ul","refs");for(const[x,p]of M)u.append(fila(x,p));c.append(u)}
+ const e=g.re&&new RegExp(g.re),es=x=>(!g.tema.length||x.tema.some(t=>g.tema.includes(t)))&&(!e||e.test(norm([x.t,x.n,x.r].join(" ")))),lim=new Date(D.revisado+"T12:00");lim.setFullYear(lim.getFullYear()-1);const de=lim.toISOString().slice(0,10);
+ const X=N.filter(es),R=X.filter(x=>x.e!="En trámite"&&x.f>de),E=X.filter(x=>x.e=="En trámite");
+ const lista=(t,s,L,f)=>{if(!L.length)return;const c=sec(t,s),u=el("ul","refs");let n=0;const b=boton("otros","",()=>mas()),mas=()=>{const v=L.slice(n,n+=12);u.append(...v.map(x=>fila(x,f(x))));b.hidden=n>=L.length;b.textContent="Ver más (quedan "+(L.length-n)+")"};c.append(u,b);mas()};
+ lista("En trámite","Propuestas que aún no son norma.",E,x=>x.clave||"");
+ lista("Novedades de los últimos 12 meses","De la más reciente a la más antigua.",R,x=>x.org);
+ B.append(el("p","n","Guía revisada el "+dia(D.revisado)+". Es una orientación y no sustituye al texto oficial."));B.scrollTop=0}
+/* Novedades: se compara con lo que había la última vez que se pulsó «Ya lo he visto» */
+async function novedades(){
+ const S=$("nov"),foto=Object.fromEntries(D.normas.map(x=>[clave(x),x.e]));let v;
+ const salvaV=async()=>{const r=await priv("/rest/v1/buscador_visitas?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify([{visto:foto,actualizado:new Date().toISOString()}])});if(!r.ok)throw 0};
+ try{const r=await priv("/rest/v1/buscador_visitas?select=visto,actualizado");if(!r.ok)return;v=(await r.json())[0];if(!v){await salvaV();return}}catch{return}
+ const A=D.normas.filter(x=>v.visto[clave(x)]===undefined),C=D.normas.filter(x=>v.visto[clave(x)]!==undefined&&v.visto[clave(x)]!=x.e),toca=x=>(x.toca||[]).map(([id,w])=>[N.find(z=>z.id==id),w]).filter(z=>z[0]&&mia(z[0]).marcada),
+  L=[...A.map(x=>[x,x.e=="En trámite"?"Nueva propuesta":"Nueva"]),...C.map(x=>[x,"Antes: "+v.visto[clave(x)].toLowerCase()+". Ahora: "+x.e.toLowerCase()])].map(z=>[...z,toca(z[0]),mia(z[0]).marcada]);
+ if(!L.length)return;L.sort((a,b)=>(b[2].length||b[3])-(a[2].length||a[3])||(a[0].f<b[0].f?1:-1));
+ S.replaceChildren();const c=el("div","cab"),av=el("span","avm");av.setAttribute("role","status");c.append(el("h2","","Desde tu última visita"),av,boton("pri","Ya lo he visto",async b=>{b.disabled=true;try{await salvaV();S.hidden=true}catch{b.disabled=false;av.textContent="No se ha podido guardar. Inténtalo de nuevo."}}));
+ const n=L.filter(z=>z[2].length||z[3]).length;S.append(c,el("p","sub",(L.length==1?"1 novedad":L.length+" novedades")+" desde el "+dia(new Date(v.actualizado).toLocaleDateString("sv-SE"))+(n?". "+(n==1?"1 toca una norma":n+" tocan normas")+" que has marcado con «Me afecta»":"")+"."));
+ const u=el("ul","refs");let i=0;const b=boton("otros","",()=>mas()),mas=()=>{for(const[x,t,T,m]of L.slice(i,i+=5)){const l=el("li",T.length||m?"afe":"");l.append(boton("enlace",x.t,()=>irA(clave(x))),el("p","n",t+" · "+corta(x.f)));if(m)l.append(el("p","avisa","★ La tienes marcada con «Me afecta»"));for(const[y,w]of T)l.append(el("p","avisa","★ "+w+": "+y.t));u.append(l)}b.hidden=i>=L.length;b.textContent="Ver más (quedan "+(L.length-i)+")"};
+ S.append(u,b);mas();S.hidden=false}
 $("filtros").onsubmit=e=>e.preventDefault();for(const[p,n]of PEST){const b=boton("",n+" ",()=>{pest=p;LIM=60;filtra();dibuja1()});b.id="p-"+p;b.append(el("span"));$("pest").append(b)}
 $("filtros").oninput=pinta;$("top").onchange=pinta;$("mas").onclick=()=>{const n=LIM;LIM+=60;dibuja1();const a=vis[n]&&fichas.get(clave(vis[n]));if(a){a.tabIndex=-1;a.focus({preventScroll:true})}};
 $("fechas").addEventListener("scroll",flechas,{passive:true});addEventListener("resize",flechas);

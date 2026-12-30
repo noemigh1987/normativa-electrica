@@ -17,7 +17,7 @@ export async function ficha(P,d){
  if(d.plazos.length){parte("Plazos y vigencia");for(const[a,b]of d.plazos){if(a){const w=132;const L=lineas(b,R,10.5,A-w);sitio(15*L.length);const y0=y;texto(a,{f:B,a:w-10});const y1=y;y=y0;texto(b,{x:X+w,a:A-w});y=Math.min(y,y1)-3}else texto(b,{tras:3})}}
  for(const[t,L]of d.partes)if(L.length){parte(t);for(const[a,b]of L){texto(a,{f:B,t:10,h:14,junto:15});texto(b,{t:10,h:14,tras:6})}}
  if(d.nota){parte("Notas");texto(d.nota,{tras:3})}
- if(d.sub.length){parte("Fragmentos subrayados");for(const[a,b]of d.sub){texto("«"+b+"»",{t:10,h:14});texto(a,{t:8.5,h:12,c:gris,tras:5})}}
+ if(d.sub.length){parte("Subrayados y notas en el PDF");for(const[a,b,n]of d.sub){if(b)texto("«"+b+"»",{t:10,h:14});if(n)texto("Nota: "+n,{f:B,t:10,h:14});texto(a,{t:8.5,h:12,c:gris,tras:5})}}
  if(d.u){parte("Texto oficial");const L=lineas(d.u,R,9.5,A);sitio(14*L.length);for(const l of L){y-=14;p.drawText(l,{x:X,y:y+4,size:9.5,font:R,color:verde});
   const an=D.context.register(D.context.obj({Type:"Annot",Subtype:"Link",Rect:[X,y,X+R.widthOfTextAtSize(l,9.5),y+13],Border:[0,0,0],A:{Type:"Action",S:"URI",URI:PDFString.of(encodeURI(decodeURI(d.u)))}}));p.node.addAnnot(an)}}
  const T=D.getPages();T.forEach((q,i)=>{q.drawText("Resumen orientativo a "+lim(d.hoy)+". No sustituye al texto oficial.",{x:X,y:32,size:8.5,font:R,color:gris});const n=(i+1)+" de "+T.length;q.drawText(n,{x:W-X-R.widthOfTextAtSize(n,8.5),y:32,size:8.5,font:R,color:gris})});

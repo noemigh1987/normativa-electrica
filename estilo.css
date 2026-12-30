@@ -114,6 +114,8 @@ footer{padding:var(--e4);margin-bottom:var(--e5);font:var(--t-s);color:var(--mut
 .hoja{position:relative;margin:0 auto var(--e2);background:#fff;box-shadow:0 8px 24px #0006;color-scheme:light}
 .hoja canvas{position:absolute;inset:0;width:100%;height:100%}
 .marca{position:absolute;mix-blend-mode:multiply;pointer-events:none}.marca.otra{outline:1.5px dotted #1d3a34}.marca.sel{outline:2px solid #b8321f}
+.pin{position:absolute;z-index:3;height:24px;min-width:40px;padding:0 6px;border-radius:12px 12px 12px 2px;background:#0b3a34;color:#fff;box-shadow:0 0 0 1px #fff,0 2px 6px #0008;font:600 12px/24px var(--f)}.pin.otra{background:#7a3b12}.pin.sel{box-shadow:0 0 0 2px #ff8f7a}
+#vnp{padding:var(--e2);background:#0f2f2b;border-top:1px solid var(--line)}#vnp label{display:block;font:var(--t-s)}#vnp textarea{margin:var(--e1) 0;display:block}.noche #vnp{background:#161616}
 /* Lectura en negro: se invierte la página y los subrayados pasan a ser un velo de color */
 #visor.noche,#visor.noche #hojas{background:#000}.noche .hoja{background:#000;box-shadow:0 0 0 1px #3a3a3a;color-scheme:dark}.noche .hoja canvas{filter:invert(1) hue-rotate(180deg)}
 .noche .marca{mix-blend-mode:normal;background:color-mix(in srgb,var(--m) 40%,transparent)!important}.noche .marca.otra{outline-color:#fff}.noche .marca.sel{outline-color:#ff8f7a}.noche .textLayer ::selection{background:#5b9dff80}
@@ -130,3 +132,5 @@ article,article.capa{grid-template-columns:1fr;gap:var(--e1);padding:var(--e3) v
 @media(prefers-reduced-transparency:reduce){.vidrio{background:#06211e;-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 .ajena{white-space:normal}.ajena p{white-space:pre-wrap;margin-top:var(--e1)}.ajena summary{cursor:pointer}
+.pdfn{flex-basis:100%}.pdfn:empty{display:none}.pdfn .nota,.ajena{white-space:normal}.pdfn li,.ajena li{padding:var(--e1) 0;border-top:1px solid var(--line)}.pdfn ul,.ajena ul{list-style:none;margin:var(--e1) 0 0;padding:0}.pdfn .n,.ajena .n{margin:0}.pdfn .txt,.ajena .txt{white-space:pre-wrap;margin:0}.pdfn summary{cursor:pointer;padding-left:0}
+@media(max-width:640px){#visor .barra{gap:var(--e1)}#visor .barra button{height:44px;padding:0 10px;font:600 14px/24px var(--f)}#visor .barra b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#visor .barra .col{font-size:0;width:44px;justify-content:center;gap:0}#visor .col::before{width:22px;height:22px}#visor:has(#vnp:not([hidden])) #vmsg{display:none}}

@@ -14,10 +14,10 @@ const GOB="Gobierno y ministerios",notas=new Map(),hace=new Map(),recibe=new Map
 /* Todo es compartido: notas, marcas y subrayados de las demás personas con acceso, solo para leer */
 let otros=[];const deOtros=new Map(),subO=new Map();
 async function traeOtros(){const z=await rpc("compartido",{}),mete=(M,k,v)=>M.has(k)?M.get(k).push(v):M.set(k,[v]);otros=z.otros;deOtros.clear();subO.clear();for(const n of z.notas)mete(deOtros,n.clave,n);for(const q of z.sub||[])mete(subO,q.doc,q)}
-const ajenos=x=>{const G=new Map(),de=n=>{G.has(n)||G.set(n,{de:n,sub:[]});return G.get(n)};for(const n of deOtros.get(nk(x))||[])Object.assign(de(n.de),n);for(const[d,t]of docs(x))for(const q of subO.get(d)||[])for(const m of q.marcas)de(q.de).sub.push({...m,d:t});return[...G.values()]};
+const ajenos=x=>{const G=new Map(),de=n=>{G.has(n)||G.set(n,{de:n,sub:[]});return G.get(n)};for(const n of deOtros.get(nk(x))||[])Object.assign(de(n.de),n);for(const[d,t]of docs(x))for(const q of subO.get(d)||[])for(const m of q.marcas)de(q.de).sub.push({...m,d:t,doc:d});return[...G.values()]};
 const ampl=new Set(),nk=x=>x.id||x.pid||x.t,mia=x=>notas.get(nk(x))||est0;
 const docs=x=>[...(x.id?[[x.id,""]]:[]),...(x.docs||[]),...(mia(x).pdfs||[]),...(deOtros.get(nk(x))||[]).flatMap(o=>(o.pdfs||[]).map(([i,n])=>[i,n+" (de "+o.de+")"]))].filter((d,i,L)=>L.findIndex(e=>e[0]==d[0])==i);
-const rotulo=(id,n)=>n?(n+(subr.has(id)?" (con tus subrayados)":"")):subr.has(id)?"Abrir PDF con tus subrayados":"Abrir PDF y subrayar";
+const rotulo=(id,n)=>{const m=subr.get(id),c=m&&"con tus "+[m.some(z=>z.r.length)?"subrayados":"",m.some(z=>z.n)?"notas":""].filter(Boolean).join(" y ");return n?n+(c?" ("+c+")":""):c?"Abrir PDF "+c:"Abrir PDF, subrayar y anotar"};
 const boton=(c,t,f)=>{const b=el("button",c,t);b.type="button";b.onclick=()=>f(b);return b};
 function cuentaCambios(L){for(const c of L){hace.set(c.norma,(hace.get(c.norma)||0)+c.n);recibe.set(c.afectada,(recibe.get(c.afectada)||0)+c.n)}}
 function opciones(){for(const[i,v]of[["tema",N.flatMap(x=>x.tema)],["org",N.map(x=>x.org)]]){const s=$(i),a=s.value;s.length=1;[...new Set(v)].sort((a,b)=>a.localeCompare(b,"es")).forEach(x=>s.append(new Option(x,x)));s.value=a}
@@ -131,7 +131,7 @@ function ficha(x){
  if(x.q){const p=el("p");p.append(el("strong","","Afecta a: "),x.q+".");c.append(p)}
  for(const[b,u]of x.voz||[]){const v=el("p","v");v.append("Otras fuentes: ",lk(b,u));c.append(v)}
  const z=el("div","acc");for(const f of prox[clave(x)]||[])s.append(boton("fecha","Próxima fecha: "+corta(f),()=>marca($("f"+f))));
- for(const[id,n]of docs(x))z.append(boton("pdf",rotulo(id,n),b=>abre({id,nombre:n,t:n?x.t+": "+n:x.t},b)));
+ for(const[id,n]of docs(x)){const b=boton("pdf",rotulo(id,n),b=>abre({id,nombre:n,t:n?x.t+": "+n:x.t},b));b.dataset.doc=id;z.append(b)}
  if(x.id){const h=hace.get(x.id),r=recibe.get(x.id);z.append(boton("",h?"Ver antes y después ("+h+")":r?"Ver cómo ha cambiado ("+r+")":"Normas relacionadas",()=>detalle(x)))}
  if(x.id||ampl.has(nk(x)))z.prepend(boton("",ampl.has(nk(x))?"Resumen ampliado":"Artículos y anexos",()=>ampliado(x)));
  z.append(boton("","Ficha en PDF",()=>fichaPDF(x)));
@@ -142,6 +142,14 @@ function apunta(x,cambio,av){const k=nk(x),v={...mia(x),...cambio,clave:k},previ
  const p=(colaN.get(k)||Promise.resolve()).then(async()=>{let ok=false;try{ok=(await priv("/rest/v1/buscador_notas?on_conflict=user_id,clave",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify([{clave:k,marcada:v.marcada,estado:v.estado,nota:v.nota,pdfs:v.pdfs||[],actualizado:new Date().toISOString()}])})).ok}catch{}
   if(!ok&&notas.get(k)==v)previo?notas.set(k,previo):notas.delete(k);av.textContent=ok?"Guardado":"No se ha podido guardar. Inténtalo de nuevo.";if(ok)setTimeout(()=>{if(av.textContent=="Guardado")av.textContent=""},2500);return ok});
  colaN.set(k,p);return p}
+/* Notas y subrayados hechos dentro del PDF, para leerlos sin abrirlo */
+function delPDF(x,art,L,mias){
+ const F=[],fila=m=>{const l=el("li");if(m.n)l.append(el("p","txt",m.n));if(m.t)l.append(el("p",m.n?"n":"","«"+m.t+"»"));
+  l.append(boton("enlace","Abrir "+(m.d?m.d+" ":"")+"en la página "+(m.p+1),()=>{const n=(docs(x).find(d=>d[0]==m.doc)||[])[1];abre({id:m.doc,nombre:n,t:n?x.t+": "+n:x.t},[...art.querySelectorAll(".pdf")].find(b=>b.dataset.doc==m.doc)||el("button"),m)}));return l};
+ const con=L.filter(m=>m.n).sort((a,b)=>a.p-b.p),sin=L.filter(m=>!m.n).sort((a,b)=>a.p-b.p);
+ if(con.length){const u=el("ul");u.append(...con.map(fila));F.push(el("strong","",mias?"Mis notas en el PDF":"Notas en el PDF"),u)}
+ if(sin.length){const t=el("details"),u=el("ul");u.append(...sin.map(fila));t.append(el("summary","",sin.length==1?"1 subrayado":sin.length+" subrayados"),u);F.push(t)}
+ return F}
 function panelMio(x,art){
  const d=el("div","mia"),av=el("span","avm");av.setAttribute("role","status");
  const pon=()=>{const z=mia(x);af.setAttribute("aria-pressed",z.marcada);af.textContent=z.marcada?"★ Me afecta":"☆ Me afecta";se.value=z.estado||"";nb.textContent=z.nota?"Editar nota":"Añadir nota";nt.textContent=z.nota;nt.hidden=!z.nota||!ta.hidden;art.classList.toggle("marcada",z.marcada)};
@@ -154,8 +162,9 @@ function panelMio(x,art){
  d.append(af,se,nb);
  if(!x.id){const f=el("input");f.type="file";f.accept="application/pdf";f.hidden=true;f.onchange=()=>sube(x,f,av,art);d.append(boton("","Subir un PDF",()=>f.click()),f)}
  d.append(av,nt,ta,ok);
+ const pd=el("div","pdfn");pd.pon=()=>{const L=docs(x).flatMap(([i,t])=>(subr.get(i)||[]).map(m=>({...m,d:t,doc:i}))),q=el("div","nota");q.append(...delPDF(x,art,L,true));pd.replaceChildren(...(L.length?[q]:[]))};pd.pon();d.append(pd);
  for(const o of ajenos(x)){const q=el("div","nota ajena");q.append(el("strong","",[o.de,o.marcada?"★ Le afecta":"",o.estado=="leida"?"Leída":o.estado?"Pendiente":""].filter(Boolean).join(" · ")));if(o.nota)q.append(el("p","",o.nota));
-  if(o.sub.length){const t=el("details");t.append(el("summary","",o.sub.length==1?"1 subrayado":o.sub.length+" subrayados"));for(const m of o.sub)t.append(el("p","","«"+(m.t||"sin texto")+"» ("+(m.d?m.d+", ":"")+"página "+(m.p+1)+")"));q.append(t)}d.append(q)}
+  q.append(...delPDF(x,art,o.sub));d.append(q)}
  pon();return d}
 async function sube(x,f,av,art){const a=f.files[0];f.value="";if(!a)return;
  if(a.size>40e6){av.textContent="El PDF supera los 40 MB.";return}
@@ -175,7 +184,7 @@ async function historico(){
  catch{H=[];pinta();$("avisoexp").textContent="No se han podido cargar las normas anteriores a "+D.revisado.slice(0,4)+". Vuelve a cargar la página."}}
 const C=window.CONFIG,KEY="acceso-normativa";
 const api=(p,o={},t)=>fetch(C.url+p,{...o,cache:"no-store",headers:{apikey:C.clave,"Content-Type":"application/json",...(o.headers||{}),...(t?{Authorization:"Bearer "+t}:{})}});
-let ses=null;const subr=new Set();
+let ses=null;const subr=new Map();
 const guarda=j=>{ses={t:j.access_token,r:j.refresh_token};(localStorage.getItem(KEY+"-fija")?localStorage:sessionStorage).setItem(KEY,JSON.stringify(ses))},olvida=()=>{sessionStorage.removeItem(KEY);localStorage.removeItem(KEY);localStorage.removeItem(KEY+"-fija")};
 let renovando=null;
 const renueva=()=>renovando||(renovando=(async()=>{try{const g=JSON.parse(localStorage.getItem(KEY));if(g?.t&&g.t!=ses.t){ses=g;if(!caducada())return true}}catch{}const r=await api("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:JSON.stringify({refresh_token:ses.r})});if(!r.ok)return false;guarda(await r.json());return true})().finally(()=>renovando=null));
@@ -184,11 +193,11 @@ const caducada=()=>{try{return JSON.parse(atob(ses.t.split(".")[1].replace(/-/g,
 const fuera=(m,conserva)=>{if(!conserva)olvida();$("app").hidden=true;$("acceso").hidden=false;$("aviso").textContent=m||""};
 const todo=async u=>{const T=[];try{for(let d=0;;d+=1000){const r=await priv(u+"&limit=1000&offset="+d);if(!r.ok)break;const j=await r.json();T.push(...j);if(j.length<1000)break}}catch{}return T};
 async function carga(){
- try{const[r,m,o,c,q]=await Promise.all([priv("/rest/v1/buscador_datos?select=contenido&id=eq.1"),priv("/rest/v1/buscador_subrayados?select=doc&marcas=neq.[]"),priv("/rest/v1/buscador_notas?select=clave,marcada,estado,nota,pdfs"),todo("/rest/v1/buscador_cambios_n?select=norma,afectada,n&order=norma,afectada"),todo("/rest/v1/buscador_ampliados?select=clave&order=clave"),traeOtros().catch(()=>{})]);
+ try{const[r,m,o,c,q]=await Promise.all([priv("/rest/v1/buscador_datos?select=contenido&id=eq.1"),priv("/rest/v1/buscador_subrayados?select=doc,marcas&marcas=neq.[]"),priv("/rest/v1/buscador_notas?select=clave,marcada,estado,nota,pdfs"),todo("/rest/v1/buscador_cambios_n?select=norma,afectada,n&order=norma,afectada"),todo("/rest/v1/buscador_ampliados?select=clave&order=clave"),traeOtros().catch(()=>{})]);
   if(r.status==401)return fuera("La sesión ha caducado. Vuelve a entrar.");
   if(!r.ok)throw 0;const f=await r.json();
   if(!f.length)return fuera("Este usuario no tiene permiso para ver el buscador.");
-  D=f[0].contenido;if(m.ok)for(const x of await m.json())subr.add(x.doc);notasOk=o.ok;if(o.ok)for(const x of await o.json())notas.set(x.clave,x);cuentaCambios(c);for(const x of q)ampl.add(x.clave);$("acceso").hidden=true;$("app").hidden=false;inicia();historico()}
+  D=f[0].contenido;if(m.ok)for(const x of await m.json())subr.set(x.doc,x.marcas);notasOk=o.ok;if(o.ok)for(const x of await o.json())notas.set(x.clave,x);cuentaCambios(c);for(const x of q)ampl.add(x.clave);$("acceso").hidden=true;$("app").hidden=false;inicia();historico()}
  catch{fuera("No se ha podido cargar. Comprueba la conexión y vuelve a abrir la página.",true)}}
 $("entrar").onsubmit=async e=>{e.preventDefault();$("aviso").textContent="Entrando…";
  try{const r=await api("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:$("correo").value.trim(),password:$("clave").value})});
@@ -279,9 +288,9 @@ addEventListener("pointermove",e=>{if(e.pointerType=="mouse"){const f=$("fondo")
 /* Visor de PDF: las marcas se guardan en puntos del PDF */
 let V=null;
 const aviso=t=>$("vmsg").textContent=t||"";
-const AYUDA="Selecciona un texto y elige un color. Para quitar un subrayado, púlsalo y elige «Quitar subrayado».";
-async function abre(x,boton){
- const v=V={id:x.id,nombre:x.nombre,boton,marcas:[],esc:0,sel:-1,cola:Promise.resolve()};$("vtit").textContent=x.t;$("hojas").replaceChildren();$("vquita").disabled=true;aviso("Cargando el documento…");$("visor").showModal();
+const AYUDA="Selecciona un texto y elige un color o «Añadir nota». Para cambiar o quitar un subrayado, púlsalo.";
+async function abre(x,boton,ir){
+ const v=V={id:x.id,nombre:x.nombre,boton,marcas:[],esc:0,sel:-1,cola:Promise.resolve()};$("vtit").textContent=x.t;$("hojas").replaceChildren();$("vquita").disabled=true;cierraNota();$("vnota").textContent="Añadir nota";aviso("Cargando el documento…");$("visor").showModal();
  try{
   const baja=()=>priv("/storage/v1/object/authenticated/normativa-pdf/"+x.id+".pdf");
   let[p,m]=await Promise.all([baja(),priv("/rest/v1/buscador_subrayados?select=marcas&doc=eq."+x.id),otros.length?traeOtros().catch(()=>{}):0]);
@@ -293,7 +302,8 @@ async function abre(x,boton){
   const L=v.L=await import("./lib/pdf.min.mjs");L.GlobalWorkerOptions.workerSrc=new URL("lib/pdf.worker.min.mjs",location.href).href;
   const d=await L.getDocument({data:v.bytes.slice(0),isEvalSupported:false}).promise;if(V!=v){d.destroy();return}v.doc=d;
   const a=(await d.getPage(1)).getViewport({scale:1});v.base=a;v.esc=Math.min(1.6,($("hojas").clientWidth-28)/a.width);
-  monta(v);aviso(v.ajenas.length?"Los subrayados con borde de puntos son de "+[...new Set(v.ajenas.map(m=>m.de))].join(" y ")+". "+AYUDA:AYUDA)
+  monta(v);if(ir&&v.hojas[ir.p]){const q=ir.r[0],h=v.hojas[ir.p].div,H=$("hojas");H.scrollTop+=h.getBoundingClientRect().top-H.getBoundingClientRect().top+(q?Math.max(0,(a.height-Math.max(q[1],q[3]))*v.esc-H.clientHeight/3):0)-16;if(!ir.de)v.sel=v.marcas.findIndex(m=>m.p==ir.p&&m.n==ir.n&&m.t==ir.t&&JSON.stringify(m.r)==JSON.stringify(ir.r));repinta(v)}
+  aviso(v.ajenas.length?"Los subrayados con borde de puntos son de "+[...new Set(v.ajenas.map(m=>m.de))].join(" y ")+". "+AYUDA:AYUDA)
  }catch(e){if(V==v)aviso("No se ha podido abrir el documento. Cierra y vuelve a intentarlo.")}}
 function monta(v){
  const H=$("hojas"),pos=H.scrollHeight?H.scrollTop/H.scrollHeight:0;v.obs?.disconnect();H.replaceChildren();v.hojas=[];
@@ -310,39 +320,60 @@ async function dibuja(v,h){
  await new v.L.TextLayer({textContentSource:await p.getTextContent(),container:t,viewport:vp}).render()}
  catch(e){h.lista=false}finally{h.ocupada=false}}
 function marcas(v,h){
- if(!h.vp)return;h.div.querySelectorAll(".marca").forEach(m=>m.remove());
- [...v.ajenas,...v.marcas].forEach((m,j)=>{const i=j-v.ajenas.length;if(m.p==h.n)for(const q of m.r){const[a,b,c,d]=h.vp.convertToViewportRectangle(q),e=el("div","marca"+(m.de?" otra":i==v.sel?" sel":""));e.style.cssText=`left:${Math.min(a,c)}px;top:${Math.min(b,d)}px;width:${Math.abs(c-a)}px;height:${Math.abs(d-b)}px;--m:${m.c};background:${m.c}`;h.div.insertBefore(e,h.div.querySelector(".textLayer"))}})}
-const repinta=v=>{v.hojas.forEach(h=>h.lista&&marcas(v,h));$("vquita").disabled=v.sel<0};
+ if(!h.vp)return;h.div.querySelectorAll(".marca,.pin").forEach(m=>m.remove());let alto=0;
+ [...v.ajenas,...v.marcas].forEach((m,j)=>{const i=j-v.ajenas.length;if(m.p!=h.n)return;for(const q of m.r){const[a,b,c,d]=h.vp.convertToViewportRectangle(q),e=el("div","marca"+(m.de?" otra":i==v.sel?" sel":""));e.style.cssText=`left:${Math.min(a,c)}px;top:${Math.min(b,d)}px;width:${Math.abs(c-a)}px;height:${Math.abs(d-b)}px;--m:${m.c};background:${m.c}`;h.div.insertBefore(e,h.div.querySelector(".textLayer"))}
+  if(m.n){const q=m.r[0],e=boton("pin"+(m.de?" otra":i==v.sel?" sel":""),"Nota",()=>{if(m.de){aviso("Nota de "+m.de+": "+m.n);return}v.sel=i;repinta(v);abreNota(v)}),k=q?h.vp.convertToViewportRectangle(q):null;e.title=m.n;e.setAttribute("aria-label",(m.de?"Nota de "+m.de:"Mi nota")+": "+m.n);
+   e.style.cssText=q?`left:${Math.max(0,Math.min(k[0],k[2])-20)}px;top:${Math.max(0,Math.min(k[1],k[3])-26)}px`:`right:8px;top:${8+30*alto++}px`;h.div.append(e)}})}
+const repinta=v=>{v.hojas.forEach(h=>h.lista&&marcas(v,h));const m=v.marcas[v.sel];$("vquita").disabled=!m?.r.length;$("vnota").textContent=m?.n?"Editar nota":"Añadir nota";v.quita=false};
 function salva(v){aviso("Guardando…");const copia=JSON.stringify([{doc:v.id,marcas:v.marcas,actualizado:new Date().toISOString()}]),vacio=!v.marcas.length;
  v.cola=v.cola.then(async()=>{let ok=false;try{ok=(await priv("/rest/v1/buscador_subrayados?on_conflict=user_id,doc",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:copia})).ok}catch{}
-  if(ok){vacio?subr.delete(v.id):subr.add(v.id);v.boton.textContent=rotulo(v.id,v.nombre)}
-  v.mal=!ok;if(V==v)aviso(ok?"Subrayados guardados.":"No se ha podido guardar. Comprueba la conexión y subraya de nuevo.")})}
-function subraya(color){
- const v=V,s=getSelection();if(!v?.doc)return;if(!s.rangeCount||s.isCollapsed){aviso("Primero selecciona un texto del documento.");return}
- const g=s.getRangeAt(0),nuevas=[];
+  if(ok){vacio?subr.delete(v.id):subr.set(v.id,JSON.parse(copia)[0].marcas);v.boton.textContent=rotulo(v.id,v.nombre);document.querySelectorAll(".pdfn").forEach(e=>e.pon())}
+  v.mal=!ok;if(V==v)aviso(ok?"Guardado.":"No se ha podido guardar. Comprueba la conexión y vuelve a intentarlo.")})}
+/* En iPhone y iPad, tocar un botón puede borrar la selección: se guarda justo antes */
+let previa=null;const retiene=e=>{e.preventDefault();const s=getSelection();previa=s.rangeCount&&!s.isCollapsed?s.getRangeAt(0).cloneRange():null};
+function recoge(v,color){
+ const s=getSelection(),g=s.rangeCount&&!s.isCollapsed?s.getRangeAt(0):previa;previa=null;if(!g||g.collapsed)return[];
+ const nuevas=[];
  for(const h of v.hojas){if(!h.lista||!h.vp||!g.intersectsNode(h.div))continue;const o=h.div.getBoundingClientRect(),R=[],T=[];
   for(const e of h.div.querySelectorAll(".textLayer span")){if(!e.firstChild||e.firstChild.nodeType!=3||!g.intersectsNode(e))continue;
    const z=document.createRange();z.selectNodeContents(e);if(e.contains(g.startContainer))z.setStart(g.startContainer,g.startOffset);if(e.contains(g.endContainer))z.setEnd(g.endContainer,g.endOffset);T.push(z.toString());
    for(const q of z.getClientRects())if(q.width>1&&q.height>1){const[a,b]=h.vp.convertToPdfPoint(q.left-o.left,q.top-o.top),[c,d]=h.vp.convertToPdfPoint(q.right-o.left,q.bottom-o.top);R.push([a,b,c,d].map(n=>Math.round(n*10)/10))}}
   if(R.length)nuevas.push({p:h.n,c:color,r:R,t:T.join(" ").replace(/\s+/g," ").trim()})}
- if(!nuevas.length){aviso("Primero selecciona un texto del documento.");return}
- v.marcas.push(...nuevas);v.sel=-1;s.removeAllRanges();repinta(v);salva(v)}
-document.querySelectorAll(".col").forEach(b=>{b.onpointerdown=e=>e.preventDefault();b.onclick=()=>subraya(b.dataset.c)});
-$("hojas").onclick=e=>{const v=V,d=e.target.closest(".hoja");if(!v?.doc||!d||!getSelection().isCollapsed)return;const h=v.hojas[d.dataset.n];if(!h.vp)return;const o=d.getBoundingClientRect(),[x,y]=h.vp.convertToPdfPoint(e.clientX-o.left,e.clientY-o.top);
- const toca=m=>m.p==h.n&&m.r.some(q=>x>=Math.min(q[0],q[2])&&x<=Math.max(q[0],q[2])&&y>=Math.min(q[1],q[3])&&y<=Math.max(q[1],q[3]));v.sel=v.marcas.findLastIndex(toca);const o2=v.sel<0&&v.ajenas.find(toca);if(o2)aviso("Subrayado de "+o2.de+". Solo esa persona puede quitarlo.");repinta(v)};
-$("vquita").onclick=()=>{const v=V;if(v.sel<0)return;v.marcas.splice(v.sel,1);v.sel=-1;repinta(v);salva(v)};
+ return nuevas}
+function subraya(color){const v=V;if(!v?.doc)return;const L=recoge(v,color);if(!L.length){aviso("Primero selecciona un texto del documento.");return}
+ v.marcas.push(...L);v.sel=-1;getSelection().removeAllRanges();repinta(v);salva(v)}
+/* Notas: sobre el texto seleccionado, sobre un subrayado propio o, si no hay ninguno, sobre la página que se ve */
+let nota=null;
+const cierraNota=()=>{nota=null;$("vnp").hidden=true;$("vnt").value=""};
+function abreNota(v){const L=recoge(v,"#ffe45c");let m;
+ if(L.length){v.sel=-1;m=L[0]}else if(v.marcas[v.sel]){m=v.marcas[v.sel]}
+ else{const H=$("hojas").getBoundingClientRect(),y=H.top+H.height/3,h=v.hojas.findLast(h=>h.div.getBoundingClientRect().top<=y)||v.hojas[0];m={p:h.n,c:"#ffe45c",r:[],t:""};L.push(m)}
+ nota={m,L};$("vnq").textContent=(m.t?"Nota sobre «"+(m.t.length>90?m.t.slice(0,90)+"…":m.t)+"», página ":"Nota en la página ")+(m.p+1);$("vnt").value=m.n||"";$("vnb").hidden=!m.n;$("vnp").hidden=false;$("vnt").focus()}
+function guardaNota(txt){const v=V,o=nota;if(!v||!o)return;cierraNota();const t=txt.trim();
+ if(t){o.m.n=t;if(o.L.length)v.marcas.push(...o.L)}else if(o.m.n){delete o.m.n;if(!o.m.r.length)v.marcas=v.marcas.filter(z=>z!=o.m)}else return;
+ v.sel=-1;getSelection().removeAllRanges();repinta(v);salva(v)}
+$("vnota").onpointerdown=retiene;$("vnota").onclick=()=>{if(V?.doc)abreNota(V)};
+$("vnp").onsubmit=e=>{e.preventDefault();if($("vnt").value.trim()||nota?.m.n)guardaNota($("vnt").value);else $("vnt").focus()};
+$("vnc").onclick=cierraNota;$("vnb").onclick=()=>guardaNota("");
+$("visor").addEventListener("cancel",e=>{if(nota){e.preventDefault();cierraNota()}});$("vnt").onkeydown=e=>{if(e.key=="Escape"){e.preventDefault();e.stopPropagation();cierraNota()}};
+document.querySelectorAll(".col").forEach(b=>{b.onpointerdown=retiene;b.onclick=()=>subraya(b.dataset.c)});
+$("hojas").onclick=e=>{const v=V,d=e.target.closest(".hoja");if(e.target.closest(".pin")||!v?.doc||!d||!getSelection().isCollapsed)return;const h=v.hojas[d.dataset.n];if(!h.vp)return;const o=d.getBoundingClientRect(),[x,y]=h.vp.convertToPdfPoint(e.clientX-o.left,e.clientY-o.top);
+ const toca=m=>m.p==h.n&&m.r.some(q=>x>=Math.min(q[0],q[2])&&x<=Math.max(q[0],q[2])&&y>=Math.min(q[1],q[3])&&y<=Math.max(q[1],q[3]));v.sel=v.marcas.findLastIndex(toca);const o2=v.sel<0&&v.ajenas.find(toca);if(o2)aviso((o2.n?"Nota de "+o2.de+": "+o2.n:"Subrayado de "+o2.de+".")+" Solo esa persona puede cambiarlo.");else if(v.marcas[v.sel])aviso(v.marcas[v.sel].n?"Tu nota: "+v.marcas[v.sel].n:"Subrayado elegido. Puedes añadirle una nota o quitarlo.");repinta(v)};
+$("vquita").onclick=()=>{const v=V;if(v.sel<0)return;if(v.marcas[v.sel].n&&!v.quita){v.quita=true;aviso("Este subrayado tiene una nota. Pulsa otra vez «Quitar subrayado» para borrar los dos.");return}cierraNota();v.marcas.splice(v.sel,1);v.sel=-1;repinta(v);salva(v)};
 const zoom=f=>{const v=V;if(!v?.doc)return;v.esc=Math.max(.4,Math.min(3,v.esc*f));monta(v)};
 const fondo=n=>{$("visor").classList.toggle("noche",n);$("vfondo").textContent=n?"Fondo claro":"Fondo negro"};let noche=true;try{noche=localStorage.getItem(KEY+"-fondo")!="claro"}catch{}fondo(noche);
 $("vfondo").onclick=()=>{fondo(noche=!noche);try{localStorage.setItem(KEY+"-fondo",noche?"negro":"claro")}catch{}};
 $("vmas").onclick=()=>zoom(1.2);$("vmenos").onclick=()=>zoom(1/1.2);
-$("vcierra").onclick=()=>$("visor").close();
-$("visor").onclose=()=>{const v=V;V=null;v?.obs?.disconnect();v?.doc?.destroy();$("hojas").replaceChildren()};
+$("vcierra").onclick=()=>{if(nota&&$("vnt").value.trim()&&$("vnt").value.trim()!=(nota.m.n||""))guardaNota($("vnt").value);$("visor").close()};
+$("visor").onclose=()=>{const v=V;V=null;cierraNota();v?.obs?.disconnect();v?.doc?.destroy();$("hojas").replaceChildren()};
 $("vbaja").onclick=async()=>{const v=V;if(!v?.bytes)return;aviso("Preparando la descarga…");
  try{let b=v.bytes;if(v.marcas.length){if(!window.PDFLib)await guion("lib/pdf-lib.min.js");
   const d=await PDFLib.PDFDocument.load(v.bytes,{ignoreEncryption:true}),P=d.getPages();
-  for(const m of v.marcas){const n=parseInt(m.c.slice(1),16);for(const q of m.r)P[m.p].drawRectangle({x:Math.min(q[0],q[2]),y:Math.min(q[1],q[3]),width:Math.abs(q[2]-q[0]),height:Math.abs(q[3]-q[1]),color:PDFLib.rgb((n>>16)/255,(n>>8&255)/255,(n&255)/255),blendMode:PDFLib.BlendMode.Multiply})}
+  for(const m of v.marcas){const n=parseInt(m.c.slice(1),16);for(const q of m.r)P[m.p].drawRectangle({x:Math.min(q[0],q[2]),y:Math.min(q[1],q[3]),width:Math.abs(q[2]-q[0]),height:Math.abs(q[3]-q[1]),color:PDFLib.rgb((n>>16)/255,(n>>8&255)/255,(n&255)/255),blendMode:PDFLib.BlendMode.Multiply})
+   if(m.n){const g=P[m.p],S=g.getSize(),q=m.r[0],i=v.marcas.filter(z=>z.n&&!z.r.length&&z.p==m.p).indexOf(m),x=q?Math.max(0,Math.min(q[0],q[2])-20):S.width-32,y=q?Math.max(q[1],q[3])-18:S.height-32-24*i;
+    g.node.addAnnot(d.context.register(d.context.obj({Type:"Annot",Subtype:"Text",Rect:[x,y,x+20,y+20],Contents:PDFLib.PDFHexString.fromText(m.n),T:PDFLib.PDFHexString.fromText("Mi nota"),Name:"Comment",C:[1,.89,.36],F:4,Open:false})))}}
   b=await d.save()}
-  const u=URL.createObjectURL(new Blob([b],{type:"application/pdf"})),a=el("a");a.href=u;a.download=v.id+(v.marcas.length?"-subrayado":"")+".pdf";a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);aviso(v.marcas.length?"Descargado con tus subrayados.":"Descargado.")}
+  const u=URL.createObjectURL(new Blob([b],{type:"application/pdf"})),a=el("a");a.href=u;a.download=v.id+(v.marcas.length?"-anotado":"")+".pdf";a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);aviso(v.marcas.length?"Descargado con tus subrayados y notas.":"Descargado.")}
  catch(e){aviso("No se ha podido preparar la descarga.")}};
 /* Antes y después: comparación por párrafos y, dentro de cada uno, por palabras */
 function lcs(a,b){const n=a.length,m=b.length;if(n*m>3e6)return null;const W=m+1,T=new Uint16Array((n+1)*W);for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)T[i*W+j]=a[i]===b[j]?T[(i+1)*W+j+1]+1:Math.max(T[(i+1)*W+j],T[i*W+j+1]);
@@ -407,7 +438,7 @@ $("dcierra").onclick=()=>$("detalle").close();$("detalle").onclose=()=>{abierto+
 async function fichaPDF(x){
  const yo=++abierto,B=$("dcuerpo"),k=nk(x);$("dtit").textContent="Ficha en PDF";B.replaceChildren(el("p","","Cargando…"));$("detalle").showModal();
  let A=null,S=[];try{const ds=docs(x).filter(d=>subr.has(d[0])),[a,b]=await Promise.all([ampl.has(k)?priv("/rest/v1/buscador_ampliados?select=contenido&clave=eq."+encodeURIComponent(k)):null,ds.length?priv("/rest/v1/buscador_subrayados?select=doc,marcas&doc=in.("+ds.map(d=>d[0]).join(",")+")"):null,window.PDFLib||guion("lib/pdf-lib.min.js")]);if(a&&!a.ok||b&&!b.ok)throw 0;
-  A=a&&(await a.json())[0]?.contenido;if(b)for(const z of await b.json())for(const q of z.marcas)if(q.t)S.push([((docs(x).find(d=>d[0]==z.doc)||[])[1]||"PDF oficial")+", página "+(q.p+1),q.t])}
+  A=a&&(await a.json())[0]?.contenido;if(b)for(const z of await b.json())for(const q of z.marcas)if(q.t||q.n)S.push([((docs(x).find(d=>d[0]==z.doc)||[])[1]||"PDF oficial")+", página "+(q.p+1),q.t,q.n])}
  catch{if(yo==abierto)B.replaceChildren(el("p","","No se ha podido cargar. Cierra y vuelve a intentarlo."));return}if(yo!=abierto)return;
  const s=el("section","vidrio"),z=mia(x),ms=el("p","avm");ms.setAttribute("role","status");
  const op=(t,on)=>{const l=el("label","check"),h=el("input");h.type="checkbox";h.checked=on;l.append(h,t);s.append(l);return h};
@@ -415,7 +446,7 @@ async function fichaPDF(x){
  const hn=z.nota&&op("Incluir mi nota",true),hs=S.length&&op(S.length==1?"Incluir mi subrayado":"Incluir mis "+S.length+" subrayados",false),hd=A&&(A.a?.length||A.x?.length)&&op("Incluir el resumen por artículos (ocupa más páginas)",false);
  if(z.nota)s.append(el("p","n","Tu nota: «"+z.nota+"»"));
  const c=el("div","acc");c.append(boton("pri",matchMedia("(pointer:coarse)").matches?"Compartir la ficha":"Descargar la ficha",async b=>{b.disabled=true;ms.textContent="Preparando la ficha…";
-  try{const m=await import("./ficha.js?v=1"),h=hoyISO(),anio=f=>dia(f)+(f.slice(0,4)==h.slice(0,4)?" de "+f.slice(0,4):""),PL=[];
+  try{const m=await import("./ficha.js?v=2"),h=hoyISO(),anio=f=>dia(f)+(f.slice(0,4)==h.slice(0,4)?" de "+f.slice(0,4):""),PL=[];
    if(x.clave)PL.push(["",x.clave+"."]);if(A?.v)PL.push(["",A.v]);
    for(const[f,t,ks=[],tipo=""]of D.fechas)if(f>=h&&ks.includes(clave(x)))PL.push([anio(f),(tipo?tipo+": ":"")+t]);
    const by=await m.ficha(PDFLib,{t:x.t,n:x.n!=x.t?x.n:"",fecha:anio(x.f),org:x.org,estado:x.e,resumen:[...new Set([A?.i,x.r].filter(Boolean))],afecta:x.q,plazos:PL,partes:hd&&hd.checked?[["Qué dice cada parte",A.a||[]],["Anexos",A.x||[]]]:[],nota:hn&&hn.checked?z.nota:"",sub:hs&&hs.checked?S:[],u:x.u,hoy:anio(h)});
@@ -427,7 +458,7 @@ async function copias(){
  const yo=++abierto,B=$("dcuerpo");$("dtit").textContent="Copia de seguridad";B.replaceChildren(el("p","","Cargando…"));$("detalle").showModal();
  const lee=async()=>{const T=[];for(const u of["/rest/v1/buscador_notas?select=clave,marcada,estado,nota,pdfs,actualizado&order=clave","/rest/v1/buscador_subrayados?select=doc,marcas,actualizado&marcas=neq.[]&order=doc"]){const L=[];for(let d=0;;d+=1000){const r=await priv(u+"&limit=1000&offset="+d);if(!r.ok)throw 0;const j=await r.json();L.push(...j);if(j.length<1000)break}T.push(L)}return T};
  const yoId=()=>JSON.parse(atob(ses.t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub;
- const cuenta=(n,s)=>{const m=s.reduce((a,z)=>a+z.marcas.length,0);return(n.length==1?"1 norma con marca o nota":n.length+" normas con marca o nota")+" y "+(m==1?"1 subrayado":m+" subrayados")};
+ const cuenta=(n,s)=>{const m=s.reduce((a,z)=>a+z.marcas.length,0);return(n.length==1?"1 norma con marca o nota":n.length+" normas con marca o nota")+" y "+(m==1?"1 subrayado o nota en PDF":m+" subrayados o notas en PDF")};
  const aviso=()=>{const m=el("p","avm");m.setAttribute("role","status");return m};
  let nt,sb,L=null;try{[nt,sb]=await lee()}catch{if(yo==abierto)B.replaceChildren(el("p","","No se ha podido cargar. Cierra y vuelve a intentarlo."));return}
  nt=nt.filter(z=>z.marcada||z.estado||z.nota||z.pdfs?.length);
@@ -436,7 +467,7 @@ async function copias(){
  const sec=(t,p)=>{const s=el("section","vidrio");s.append(el("h3","",t),el("p","n",p));return s};
  const s1=sec("Descargar todo",nt.length||sb.length?"Ahora tienes "+cuenta(nt,sb)+". Baja un archivo con un Word para leerlo, los PDF que hayas subido y la copia para recuperarlo.":"Todavía no tienes notas ni subrayados que guardar."),m1=aviso(),c1=el("div","acc");
  if(nt.length||sb.length)c1.append(boton("pri","Descargar mis notas y subrayados",async b=>{b.disabled=true;m1.textContent="Preparando el archivo…";
-  try{const[n,s]=await lee(),Z={},S=new Map(s.map(z=>[z.doc,z.marcas]));if(!window.fflate)await guion("lib/fflate.js");const m=await import("./exporta.js?v=1"),X=N.filter(x=>{const z=mia(x);return z.marcada||z.estado||z.nota||docs(x).some(d=>S.has(d[0]))});
+  try{const[n,s]=await lee(),Z={},S=new Map(s.map(z=>[z.doc,z.marcas]));if(!window.fflate)await guion("lib/fflate.js");const m=await import("./exporta.js?v=2"),X=N.filter(x=>{const z=mia(x);return z.marcada||z.estado||z.nota||docs(x).some(d=>S.has(d[0]))});
    Z["copia-de-seguridad.json"]=fflate.strToU8(JSON.stringify({tipo:"normativa-electrica",version:1,hecha:new Date().toISOString(),notas:n,subrayados:s}));
    if(X.length)Z["mis-notas-y-subrayados.docx"]=new Uint8Array(await m.word(filasDe(X,S)).arrayBuffer());
    let mal=0;for(const[id,t]of n.flatMap(z=>z.pdfs||[])){const r=await priv("/storage/v1/object/authenticated/normativa-pdf/"+id+".pdf");if(r.ok)Z["pdf-subidos/"+t.replace(/[\\/:*?"<>|]/g,"-")+"-"+id.slice(2,8)+".pdf"]=[new Uint8Array(await r.arrayBuffer()),{level:0}];else mal++}
@@ -463,12 +494,12 @@ $("copia").onclick=copias;
 /* Exportar lo que se ve en pantalla, con notas y subrayados */
 const COL={"#ffe45c":"Amarillo","#a6eb8a":"Verde","#ffb3cf":"Rosa"};
 const filasDe=(L,S)=>L.map(x=>{const z=mia(x);return{f:x.f,t:x.t,n:x.n,r:x.r,org:x.org,e:x.e,tema:x.tema.join(", "),clave:x.clave||"",q:x.q||"",id:x.id||"",u:x.u,afecta:z.marcada,estado:z.estado=="leida"?"Leída":z.estado=="pendiente"?"Pendiente":"",nota:z.nota||"",
-   sub:docs(x).flatMap(([d,n])=>(S.get(d)||[]).map(q=>({p:q.p+1,c:q.c.slice(1),cn:COL[q.c]||"",t:q.t||"(sin texto)",d:n})))}});
+   sub:docs(x).flatMap(([d,n])=>(S.get(d)||[]).map(q=>({p:q.p+1,c:q.c.slice(1),cn:COL[q.c]||"",t:q.t||(q.n?"":"(sin texto)"),n:q.n||"",d:n})))}});
 async function exporta(tipo){
  const a=$("avisoexp"),L=vis;if(!L.length){a.textContent="No hay normas que exportar.";return}a.textContent="Preparando el archivo…";
  try{const r=await priv("/rest/v1/buscador_subrayados?select=doc,marcas&marcas=neq.[]");if(!r.ok)throw 0;const S=new Map((await r.json()).map(z=>[z.doc,z.marcas]));
   if(!window.fflate)await guion("lib/fflate.js");
-  const m=await import("./exporta.js?v=1");
+  const m=await import("./exporta.js?v=2");
   const b=m[tipo](filasDe(L,S)),u=URL.createObjectURL(b),h=el("a");h.href=u;const o=new Date();h.download="normativa-electrica-"+[o.getFullYear(),String(o.getMonth()+1).padStart(2,0),String(o.getDate()).padStart(2,0)].join("-")+(tipo=="excel"?".xlsx":".docx");h.click();setTimeout(()=>URL.revokeObjectURL(u),60000);
   a.textContent=(L.length==1?"Exportada 1 norma":"Exportadas "+L.length.toLocaleString("es-ES")+" normas")+" con tus notas y subrayados."}
  catch(e){a.textContent="No se ha podido preparar el archivo. Inténtalo de nuevo."}}

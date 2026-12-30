@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Normativa"><meta name="theme-color" content="#04201d">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;600&display=swap">
-<link rel="stylesheet" href="estilo.css?v=13"></head><body><div id="fondo" aria-hidden="true"><div id="luz"></div></div>
+<link rel="stylesheet" href="estilo.css?v=14"></head><body><div id="fondo" aria-hidden="true"><div id="luz"></div></div>
 <main id="acceso"><div class="vidrio"><h1>Normativa eléctrica</h1><p>Entra para consultar las normas, tus notas y tus subrayados.</p>
 <form id="entrar"><label>Usuario (correo electrónico)<input id="correo" type="email" autocomplete="username" required></label>
 <label>Contraseña<input id="clave" type="password" autocomplete="current-password" required></label>
@@ -35,7 +35,7 @@
 <dialog id="detalle" aria-labelledby="dtit"><div class="barra"><b id="dtit"></b><button id="dcierra" type="button">Cerrar</button></div><div id="dcuerpo"></div></dialog>
 <dialog id="visor" aria-label="Documento PDF"><div class="barra"><b id="vtit"></b>
 <button class="col" data-c="#ffe45c" style="--c:#ffe45c" type="button">Amarillo</button><button class="col" data-c="#a6eb8a" style="--c:#a6eb8a" type="button">Verde</button><button class="col" data-c="#ffb3cf" style="--c:#ffb3cf" type="button">Rosa</button>
-<button id="vquita" type="button" disabled>Quitar subrayado</button><button id="vmenos" type="button" aria-label="Reducir">−</button><button id="vmas" type="button" aria-label="Ampliar">+</button>
-<button id="vfondo" type="button">Fondo claro</button><button id="vbaja" type="button">Descargar</button><button id="vcierra" type="button">Cerrar</button></div><p id="vmsg" role="status"></p><div id="hojas"></div></dialog>
+<button id="vnota" type="button">Añadir nota</button><button id="vquita" type="button" disabled>Quitar subrayado</button><button id="vmenos" type="button" aria-label="Reducir">−</button><button id="vmas" type="button" aria-label="Ampliar">+</button>
+<button id="vfondo" type="button">Fondo claro</button><button id="vbaja" type="button">Descargar</button><button id="vcierra" type="button">Cerrar</button></div><p id="vmsg" role="status"></p><form id="vnp" hidden><label><span id="vnq"></span><textarea id="vnt" rows="3" maxlength="5000" placeholder="Escribe tu nota…"></textarea></label><div class="acc"><button class="pri" type="submit">Guardar nota</button><button id="vnc" type="button">Cancelar</button><button id="vnb" type="button" hidden>Borrar nota</button></div></form><div id="hojas"></div></dialog>
 <script src="config.js"></script>
-<script src="app.js?v=12"></script></body></html>
+<script src="app.js?v=13"></script></body></html>

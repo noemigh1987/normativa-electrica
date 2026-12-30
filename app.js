@@ -19,10 +19,10 @@ function cuentaCambios(L){for(const c of L){hace.set(c.norma,(hace.get(c.norma)|
 function opciones(){for(const[i,v]of[["tema",N.flatMap(x=>x.tema)],["org",N.map(x=>x.org)]]){const s=$(i),a=s.value;s.length=1;[...new Set(v)].sort((a,b)=>a.localeCompare(b,"es")).forEach(x=>s.append(new Option(x,x)));s.value=a}
  const s=$("ano"),a=s.value,c={};for(const x of N)c[x.f.slice(0,4)]=1+(c[x.f.slice(0,4)]||0);s.replaceChildren(new Option("Todos",""),...Object.keys(c).sort().reverse().map(y=>new Option(y,y)));s.value=a}
 /* Orden: tres pestañas por situación; en las dos últimas, por tema y con cada norma junto a las que la modifican */
-const PEST=[["tramite","En trámite"],["aprobadas","Aprobadas"],["fuera","Ya no vigentes"],["fecha","Todo por fecha"]];
+const PEST=[["ultimas","Últimas publicadas"],["tramite","En trámite"],["aprobadas","Aprobadas"],["fuera","Ya no vigentes"],["fecha","Todo por fecha"]];
 const TEMAS=["Autoconsumo y comunidades","Acceso y conexión","Territorios no peninsulares","Nuclear","Factura y consumidores","Renovables y almacenamiento","Fiscalidad","Industria y eficiencia","Redes","Mercado y operación","General"];
 const ORDEN=["Factura y consumidores","Autoconsumo y comunidades","Acceso y conexión","Renovables y almacenamiento","Redes","Mercado y operación","Industria y eficiencia","Territorios no peninsulares","Fiscalidad","Nuclear","General"];
-let pest="aprobadas",hijos=new Map(),porId=new Map(),jefe=new Map(),ediciones=new Map(),pasan=new Set(),hayFiltro=false;const abiertos=new Set(),cuantas=new Map();
+let pest="ultimas",hijos=new Map(),porId=new Map(),jefe=new Map(),ediciones=new Map(),pasan=new Set(),hayFiltro=false;const abiertos=new Set(),cuantas=new Map();
 const temaDe=x=>x.h?TEMAS.find(t=>x.tema.includes(t))||x.tema[0]:x.tema[0];
 const muerta=x=>/^(Derogada|Anulada|Vigencia agotada)$/.test(x.e)&&!(x.id=="BOE-A-2026-4667");
 const despues=(a,b)=>a.f>b.f||a.f==b.f&&a.id>b.id;
@@ -38,7 +38,8 @@ const lugar=x=>{if(x.e=="En trámite")return"tramite";const R=raices(x);return(R
 function filtra(){
  const w=norm($("q").value).split(/\s+/).filter(Boolean),t=$("tema").value,o=$("org").value,k=$("top").checked,y=$("ano").value,m=$("mias").value;hayFiltro=!!(w.length||t||o||k||y||m);
  const T=N.filter(x=>{if(t&&!x.tema.includes(t)||o&&x.org!=o||k&&x.k!=1||y&&!x.f.startsWith(y)||!w.every(p=>x._.includes(p)))return false;if(!m)return true;const z=mia(x);return m=="afecta"?z.marcada:m=="nota"?!!z.nota||docs(x).some(d=>subr.has(d[0])):z.estado==m});
- const G={tramite:[],aprobadas:[],fuera:[],fecha:T};for(const x of T)G[lugar(x)].push(x);
+ const lim=new Date(D.revisado+"T12:00");lim.setDate(lim.getDate()-30);const desde=lim.toISOString().slice(0,10);
+ const G={ultimas:T.filter(x=>x.e!="En trámite"&&x.f>=desde),tramite:[],aprobadas:[],fuera:[],fecha:T};for(const x of T)G[lugar(x)].push(x);
  for(const[p,n]of PEST){const b=$("p-"+p);b.querySelector("span").textContent=G[p].length.toLocaleString("es-ES");b.setAttribute("aria-pressed",p==pest)}
  vis=G[pest];pasan=new Set(T);return G}
 function pinta(){LIM=60;cuantas.clear();const G=filtra();
@@ -48,7 +49,10 @@ function dibuja1(){
  $("cuenta").textContent=(vis.length==1?"1 resultado":vis.length.toLocaleString("es-ES")+" resultados")+(H===null?" (cargando años anteriores…)":"");$("mas").hidden=true;
  const L=$("lista");L.replaceChildren();fichas.clear();
  if(!vis.length){L.append(el("p","nada vidrio",$("mias").value?"Aún no tienes normas aquí. Usa los botones «Me afecta», «Estado» o «Añadir nota» de cada norma.":"Ninguna norma coincide. Prueba con otra palabra o quita algún filtro."));return}
- pest=="tramite"?tramite(L):pest=="fecha"?porFecha(L):porTemas(L)}
+ pest=="ultimas"?ultimas(L):pest=="tramite"?tramite(L):pest=="fecha"?porFecha(L):porTemas(L)}
+function ultimas(L){let d="",P;const S=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+ L.append(el("p","guia","Normas publicadas en los últimos 30 días, de la más reciente a la más antigua."));
+ for(const x of[...vis].sort((a,b)=>a.f<b.f?1:a.f>b.f?-1:0)){if(x.f!=d){d=x.f;P=el("section","panel vidrio");P.append(el("h2","mes",S[new Date(d+"T12:00").getDay()]+", "+dia(d)));L.append(P)}P.append(ficha(x))}}
 function tramite(L){
  const pl=x=>(prox[clave(x)]||[]).filter(f=>D.fechas.some(z=>z[0]==f&&z[3]=="Alegaciones"&&(z[2]||[]).includes(clave(x)))).sort()[0];
  const A=vis.filter(pl).sort((a,b)=>pl(a)<pl(b)?-1:1),B=vis.filter(x=>!pl(x));
@@ -95,7 +99,7 @@ function ficha(x){
  const z=el("div","acc");for(const f of prox[clave(x)]||[])s.append(boton("fecha","Próxima fecha: "+corta(f),()=>marca($("f"+f))));
  for(const[id,n]of docs(x))z.append(boton("pdf",rotulo(id,n),b=>abre({id,nombre:n,t:n?x.t+": "+n:x.t},b)));
  if(x.id){const h=hace.get(x.id),r=recibe.get(x.id);z.append(boton("",h?"Ver antes y después ("+h+")":r?"Ver cómo ha cambiado ("+r+")":"Normas relacionadas",()=>detalle(x)))}
- z.append(lk(x.id?"Leer en el BOE ("+x.id+")":"Ver en la web oficial",x.u,"of"));c.append(z,panelMio(x,a),...(pest=="fecha"||pest=="tramite"?[]:familia(x)));a.append(s,c);return a}
+ z.append(lk(x.id?"Leer en el BOE ("+x.id+")":"Ver en la web oficial",x.u,"of"));c.append(z,panelMio(x,a),...(pest=="fecha"||pest=="tramite"||pest=="ultimas"?[]:familia(x)));a.append(s,c);return a}
 /* Mis normas: marca, estado y nota se guardan en la cuenta de cada persona */
 const colaN=new Map();
 function apunta(x,cambio,av){const k=nk(x),v={...mia(x),...cambio,clave:k},previo=notas.get(k);notas.set(k,v);av.textContent="Guardando…";

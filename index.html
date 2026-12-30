@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;600&display=swap">
-<link rel="stylesheet" href="estilo.css"></head><body><div id="fondo" aria-hidden="true"><div id="luz"></div></div>
+<link rel="stylesheet" href="estilo.css?v=3"></head><body><div id="fondo" aria-hidden="true"><div id="luz"></div></div>
 <main id="acceso"><div class="vidrio"><h1>Cambios normativos eléctricos</h1><p>Entra para consultar las normas y tus subrayados.</p>
 <form id="entrar"><label>Usuario (correo electrónico)<input id="correo" type="email" autocomplete="username" required></label>
 <label>Contraseña<input id="clave" type="password" autocomplete="current-password" required></label>
@@ -12,8 +12,8 @@
 <div id="app" hidden>
 <button id="salir" type="button">Salir</button>
 <header class="hero ancho"><div><h1>Cambios normativos eléctricos de 2026</h1><p id="intro"></p></div>
-<aside class="fechas vidrio"><h2>Próximas fechas</h2><ul id="fechas"></ul></aside></header>
-<main class="ancho"><section class="filtros vidrio" aria-label="Filtros">
+</header>
+<main class="ancho"><section class="crono vidrio" id="crono" aria-labelledby="hcrono"><div class="cab"><h2 id="hcrono">Próximas fechas</h2><div class="flechas"><button id="cant" type="button" aria-label="Fechas anteriores">←</button><button id="csig" type="button" aria-label="Fechas siguientes">→</button></div></div><ol id="fechas"></ol></section><section class="filtros vidrio" aria-label="Filtros">
 <form id="filtros"><label>Buscar<input id="q" type="search" placeholder="Autoconsumo, peajes, RD 88/2026…" autocomplete="off"></label>
 <label>Tema<select id="tema"><option value="">Todos</option></select></label>
 <label>Organismo<select id="org"><option value="">Todos</option></select></label>
@@ -33,26 +33,31 @@
 <script src="config.js"></script>
 <script>{
 const $=i=>document.getElementById(i),M=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
-const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=String(x).replace(/(\d) (?=[%€])/g,"$1\u00a0");return e};
 const lk=(x,u,c)=>{const a=el("a",c,x);if(/^https:\/\//.test(u))a.href=u;a.target="_blank";a.rel="noopener";return a};
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const dia=f=>{const[a,m,d]=f.split("-");return +d+" de "+M[m-1]+(a=="2026"?"":" de "+a)};
 let N=[],vis=[],D={};
+/* Línea temporal: cada fecha enlaza con sus normas por id del BOE o, si no hay, por título */
+const clave=x=>x.id||x.t,prox={},fichas=new Map(),corta=f=>+f.slice(8)+" "+M[+f.slice(5,7)-1].slice(0,3)+" "+f.slice(0,4);
+const marca=e=>{const suave=!matchMedia("(prefers-reduced-motion:reduce)").matches;e.scrollIntoView({behavior:suave?"smooth":"auto",block:"center",inline:"center"});e.tabIndex=-1;e.focus({preventScroll:true});e.classList.remove("aqui");void e.offsetWidth;e.classList.add("aqui")};
+function irA(k){if(!fichas.has(k)){ids.forEach(i=>$(i).value="");$("top").checked=false;pinta()}const a=fichas.get(k);if(a)marca(a)}
+const flechas=()=>{const f=$("fechas"),m=f.scrollWidth-f.clientWidth;$("cant").disabled=f.scrollLeft<4;$("csig").disabled=f.scrollLeft>m-4;document.querySelector(".flechas").hidden=m<4};
 const ids=["q","tema","org","est"];
 function pinta(){
  const w=norm($("q").value).split(/\s+/).filter(Boolean),t=$("tema").value,o=$("org").value,e=$("est").value,k=$("top").checked;
  vis=N.filter(x=>(!t||x.tema.includes(t))&&(!o||x.org==o)&&(!e||x.e==e)&&(!k||x.k==1)&&w.every(p=>x._.includes(p)));
  $("cuenta").textContent=vis.length==1?"1 resultado":vis.length+" resultados";
- const L=$("lista");L.replaceChildren();let mes="",P;
+ const L=$("lista");L.replaceChildren();fichas.clear();let mes="",P;
  if(!vis.length)L.append(el("p","nada vidrio","Ninguna norma coincide. Prueba con otra palabra o quita algún filtro."));
  for(const x of vis){const m=x.f.slice(0,7);if(m!=mes){mes=m;const h=M[+m.slice(5)-1];P=el("section","panel vidrio");P.append(el("h2","mes",h[0].toUpperCase()+h.slice(1)+" "+m.slice(0,4)));L.append(P)}
-  const a=el("article",x.k==1?"capa":""),s=el("div","lado"),c=el("div");
+  const a=el("article",x.k==1?"capa":"");fichas.set(clave(x),a);const s=el("div","lado"),c=el("div");
   s.append(el("b","",dia(x.f)),el("span","",x.org),el("br"),el("span","est"+(x.e=="Aprobada"?"":" x"),x.e));
   c.append(el("h3","",x.t),el("p","n",x.n),el("p","r",x.r));
   if(x.clave){const p=el("p");p.append(el("strong","","Plazo o vigencia: "),x.clave+".");c.append(p)}
   const p=el("p");p.append(el("strong","","Afecta a: "),x.q+".");c.append(p);
   for(const[b,u]of x.voz){const v=el("p","v");v.append("Otras fuentes: ",lk(b,u));c.append(v)}
-  const z=el("div","acc");if(x.id){const b=el("button","pdf",subr.has(x.id)?"Abrir PDF con tus subrayados":"Abrir PDF y subrayar");b.type="button";b.onclick=()=>abre(x,b);z.append(b)}
+const z=el("div","acc");for(const f of prox[clave(x)]||[]){const b=el("button","fecha","Próxima fecha: "+corta(f));b.type="button";b.onclick=()=>marca($("f"+f));s.append(b)};if(x.id){const b=el("button","pdf",subr.has(x.id)?"Abrir PDF con tus subrayados":"Abrir PDF y subrayar");b.type="button";b.onclick=()=>abre(x,b);z.append(b)}
   z.append(lk(x.id?"Leer en el BOE ("+x.id+")":"Ver en la web oficial",x.u,"of"));c.append(z);a.append(s,c);P.append(a)}}
 const C=window.CONFIG,KEY="acceso-normativa";
 const api=(p,o={},t)=>fetch(C.url+p,{...o,cache:"no-store",headers:{apikey:C.clave,"Content-Type":"application/json",...(o.headers||{}),...(t?{Authorization:"Bearer "+t}:{})}});
@@ -83,11 +88,18 @@ function inicia(){
  $("intro").textContent=n("Aprobada")+" normas aprobadas y "+n("En trámite")+" propuestas en trámite, resumidas y con enlace a su fuente oficial. Revisado el "+dia(D.revisado)+" de "+D.revisado.slice(0,4)+".";
  $("pie").textContent="Selección hecha a partir de "+D.sumarios.toLocaleString("es-ES")+" disposiciones de los sumarios del BOE de 2026 (secciones I, III y Tribunal Constitucional) y de las consultas públicas de la CNMC, el MITECO y Red Eléctrica.";
  const h=new Date(),hoy=[h.getFullYear(),String(h.getMonth()+1).padStart(2,0),String(h.getDate()).padStart(2,0)].join("-");
- for(const[f,x]of D.fechas.filter(z=>z[0]>=hoy)){const l=el("li");if(!$("fechas").children.length)l.className="capa";l.append(el("b","",+f.slice(8)+" "+M[+f.slice(5,7)-1].slice(0,3)+" "+f.slice(2,4)),el("span","",x));$("fechas").append(l)}
+ const lejos=f=>{const n=Math.round((new Date(f+"T12:00")-new Date(hoy+"T12:00"))/864e5);return n==0?"Hoy":n==1?"Mañana":n<60?"En "+n+" días":"En "+Math.round(n/30.4)+" meses"};
+ for(const[f,x,ks=[],tipo=""]of D.fechas.filter(z=>z[0]>=hoy).sort((a,b)=>a[0]<b[0]?-1:1)){const l=el("li",tipo=="Alegaciones"?"aleg":"");l.id="f"+f;
+  l.append(el("p","cuando",lejos(f)+(tipo?" · "+tipo:"")),el("h3","",corta(f)),el("p","que",x));
+  for(const k of ks){const m=N.find(z=>clave(z)==k);if(!m)continue;(prox[k]||=[]).push(f);const b=el("button","ir",m.t);b.type="button";b.onclick=()=>irA(k);l.append(b)}
+  $("fechas").append(l)}
+ $("crono").hidden=!$("fechas").children.length;flechas();
  const op=(i,v)=>[...new Set(v)].sort((a,b)=>a.localeCompare(b,"es")).forEach(x=>$(i).append(new Option(x,x)));
  op("tema",N.flatMap(x=>x.tema));op("org",N.map(x=>x.org));op("est",N.map(x=>x.e));
  pinta()}
 $("filtros").onsubmit=e=>e.preventDefault();$("filtros").oninput=pinta;$("top").onchange=pinta;
+$("fechas").addEventListener("scroll",flechas,{passive:true});addEventListener("resize",flechas);
+for(const[i,d]of[["cant",-1],["csig",1]])$(i).onclick=()=>$("fechas").scrollBy({left:d*$("fechas").clientWidth*.75,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
 $("limpiar").onclick=()=>{ids.forEach(i=>$(i).value="");$("top").checked=false;pinta()};
 $("copiar").onclick=async()=>{const b=$("copiar"),t=vis.map(x=>"• "+x.t+" ("+x.e.toLowerCase()+", "+dia(x.f)+")\n"+x.n+"\n"+x.r+(x.clave?"\nPlazo o vigencia: "+x.clave+".":"")+"\n"+x.u).join("\n\n");
  try{await navigator.clipboard.writeText(t);b.textContent="Copiado"}catch{b.textContent="No se pudo copiar"}setTimeout(()=>b.textContent="Copiar resumen",2000)};

@@ -11,7 +11,7 @@ const marca=e=>{const suave=!matchMedia("(prefers-reduced-motion:reduce)").match
 const flechas=()=>{const f=$("fechas"),m=f.scrollWidth-f.clientWidth;$("cant").disabled=f.scrollLeft<4;$("csig").disabled=f.scrollLeft>m-4;document.querySelector(".flechas").hidden=m<4};
 const ids=["q","tema","org","ano","mias"];
 const GOB="Gobierno y ministerios",notas=new Map(),hace=new Map(),recibe=new Map(),est0={marcada:false,estado:null,nota:"",pdfs:[]};let notasOk=true,textos=()=>{};
-const nk=x=>x.id||x.pid||x.t,mia=x=>notas.get(nk(x))||est0;
+const ampl=new Set(),nk=x=>x.id||x.pid||x.t,mia=x=>notas.get(nk(x))||est0;
 const docs=x=>[...(x.id?[[x.id,""]]:[]),...(x.docs||[]),...(mia(x).pdfs||[])];
 const rotulo=(id,n)=>n?(n+(subr.has(id)?" (con tus subrayados)":"")):subr.has(id)?"Abrir PDF con tus subrayados":"Abrir PDF y subrayar";
 const boton=(c,t,f)=>{const b=el("button",c,t);b.type="button";b.onclick=()=>f(b);return b};
@@ -99,6 +99,7 @@ function ficha(x){
  const z=el("div","acc");for(const f of prox[clave(x)]||[])s.append(boton("fecha","Próxima fecha: "+corta(f),()=>marca($("f"+f))));
  for(const[id,n]of docs(x))z.append(boton("pdf",rotulo(id,n),b=>abre({id,nombre:n,t:n?x.t+": "+n:x.t},b)));
  if(x.id){const h=hace.get(x.id),r=recibe.get(x.id);z.append(boton("",h?"Ver antes y después ("+h+")":r?"Ver cómo ha cambiado ("+r+")":"Normas relacionadas",()=>detalle(x)))}
+ if(x.id||ampl.has(nk(x)))z.prepend(boton("",ampl.has(nk(x))?"Resumen ampliado":"Artículos y anexos",()=>ampliado(x)));
  z.append(lk(x.id?"Leer en el BOE ("+x.id+")":"Ver en la web oficial",x.u,"of"));c.append(z,panelMio(x,a),...(pest=="fecha"||pest=="tramite"||pest=="ultimas"?[]:familia(x)));a.append(s,c);return a}
 /* Mis normas: marca, estado y nota se guardan en la cuenta de cada persona */
 const colaN=new Map();
@@ -144,11 +145,11 @@ const priv=async(p,o)=>{let r=await api(p,o,ses.t);if((r.status==401||r.status==
 const caducada=()=>{try{return JSON.parse(atob(ses.t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).exp*1000<Date.now()+5000}catch{return true}};
 const fuera=m=>{sessionStorage.removeItem(KEY);$("app").hidden=true;$("acceso").hidden=false;$("aviso").textContent=m||""};
 async function carga(){
- try{const[r,m,o,c]=await Promise.all([priv("/rest/v1/buscador_datos?select=contenido&id=eq.1"),priv("/rest/v1/buscador_subrayados?select=doc&marcas=neq.[]"),priv("/rest/v1/buscador_notas?select=clave,marcada,estado,nota,pdfs"),priv("/rest/v1/buscador_cambios_n?select=norma,afectada,n")]);
+ try{const[r,m,o,c,q]=await Promise.all([priv("/rest/v1/buscador_datos?select=contenido&id=eq.1"),priv("/rest/v1/buscador_subrayados?select=doc&marcas=neq.[]"),priv("/rest/v1/buscador_notas?select=clave,marcada,estado,nota,pdfs"),priv("/rest/v1/buscador_cambios_n?select=norma,afectada,n"),priv("/rest/v1/buscador_ampliados?select=clave")]);
   if(r.status==401)return fuera("La sesión ha caducado. Vuelve a entrar.");
   if(!r.ok)throw 0;const f=await r.json();
   if(!f.length)return fuera("Este usuario no tiene permiso para ver el buscador.");
-  D=f[0].contenido;if(m.ok)for(const x of await m.json())subr.add(x.doc);notasOk=o.ok;if(o.ok)for(const x of await o.json())notas.set(x.clave,x);if(c.ok)cuentaCambios(await c.json());$("acceso").hidden=true;$("app").hidden=false;inicia();historico()}
+  D=f[0].contenido;if(m.ok)for(const x of await m.json())subr.add(x.doc);notasOk=o.ok;if(o.ok)for(const x of await o.json())notas.set(x.clave,x);if(c.ok)cuentaCambios(await c.json());if(q.ok)for(const x of await q.json())ampl.add(x.clave);$("acceso").hidden=true;$("app").hidden=false;inicia();historico()}
  catch{fuera("No se ha podido cargar. Inténtalo de nuevo.")}}
 $("entrar").onsubmit=async e=>{e.preventDefault();$("aviso").textContent="Entrando…";
  try{const r=await api("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:$("correo").value.trim(),password:$("clave").value})});
@@ -287,6 +288,20 @@ async function detalle(x){
   lista("Normas anteriores a las que afecta o que cita",r.antes);lista("Normas posteriores que la afectan",r.despues);
   if(x.mat?.length){const s=el("section","vidrio");s.append(el("h3","","Materias del BOE"),el("p","",x.mat.join(", ")+"."));B.append(s)}
   if(!B.children.length)B.append(el("p","","El BOE no recoge relaciones con otras normas."))}
+ catch{if(yo==abierto)B.replaceChildren(el("p","","No se ha podido cargar. Cierra y vuelve a intentarlo."))}}
+/* Resumen por artículos y anexos; si no está escrito, el índice que se saca del BOE */
+async function ampliado(x){
+ const yo=++abierto,B=$("dcuerpo"),k=nk(x);$("dtit").textContent=x.t;B.replaceChildren(el("p","","Cargando…"));$("detalle").showModal();
+ try{const[a,b]=await Promise.all([ampl.has(k)?priv("/rest/v1/buscador_ampliados?select=contenido&clave=eq."+encodeURIComponent(k)):null,x.id?priv("/rest/v1/buscador_indices?select=indice&id=eq."+x.id):null]);
+  if(a&&!a.ok||b&&!b.ok)throw 0;const A=a&&(await a.json())[0]?.contenido,I=b&&(await b.json())[0]?.indice||[];if(yo!=abierto)return;B.replaceChildren();
+  const bloque=(t,L)=>{if(!L?.length)return;const s=el("section","vidrio"),d=el("dl","ampl");s.append(el("h3","",t));for(const[q,r]of L)d.append(el("dt","",q),el("dd","",r));s.append(d);B.append(s)};
+  if(A){const s=el("section","vidrio");s.append(el("h3","","En pocas palabras"),el("p","",A.i));if(A.v){const p=el("p");p.append(el("strong","","Cuándo se aplica: "),A.v);s.append(p)}B.append(s);bloque("Qué dice cada parte",A.a);bloque("Anexos",A.x)}
+  if(I.length){const s=el("section","vidrio"),n=I.filter(z=>z[0]!="c").length,c=A?el("details"):s;
+   if(A){c.append(el("summary","","Índice completo ("+n+" apartados)"));s.append(c)}else{s.append(el("h3","","Artículos y anexos"));if(x.r)s.append(el("p","",x.r))}
+   c.append(el("p","n","Índice automático sacado del texto del BOE. No es un resumen."));const u=el("ul","refs");
+   for(const[q,t,m]of I){const l=el("li",q=="c"?"cap":"");l.append(q=="c"?el("strong","",t):el("span","",t));if(m)l.append(el("p","n",m+(m.length>=215?"…":"")));u.append(l)}c.append(u);B.append(s)}
+  if(!B.children.length)B.append(el("p","","Esta norma no está dividida en artículos o su índice todavía no se ha preparado."));
+  if(x.u){const p=el("p");p.append(lk(x.id?"Leer el texto completo en el BOE":"Ver en la web oficial",x.u));B.append(p)}B.scrollTop=0}
  catch{if(yo==abierto)B.replaceChildren(el("p","","No se ha podido cargar. Cierra y vuelve a intentarlo."))}}
 async function titulos(L){const m=new Map(),f=[];for(const id of L){const x=N.find(z=>z.id==id);x?m.set(id,x.t):f.push(id)}
  for(let i=0;i<f.length;i+=80){const r=await priv("/rest/v1/historico_consolidadas?select=id,titulo&id=in.("+f.slice(i,i+80).join(",")+")");if(r.ok)for(const z of await r.json())if(z.titulo)m.set(z.id,z.titulo)}return m}

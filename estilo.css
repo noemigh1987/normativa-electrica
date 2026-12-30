@@ -92,6 +92,7 @@ summary{cursor:pointer;min-height:40px;padding:var(--e1) var(--e2);font-weight:6
 .dif p{font:var(--t-s);overflow-wrap:anywhere;padding:var(--e1) 0;border-top:1px solid var(--line)}.igual{grid-column:1/-1;border-top:1px solid var(--line);color:var(--mut)}.igual summary{font:var(--t-s);padding-left:0}.vacio{color:var(--mut)}
 del{background:#ff8f7a3d;color:#ffd9d0;text-decoration-color:#ffb09f}ins{background:#b9e86a3d;color:#f0fbd2;text-decoration:none}
 .refs li{padding:var(--e1) 0;border-top:1px solid var(--line)}
+.ampl{margin:0;max-width:80ch}.ampl dt{font-weight:600;padding-top:var(--e2);margin-top:var(--e2);border-top:1px solid var(--line)}.ampl dd{margin:var(--e1) 0 0}.refs{overflow-wrap:anywhere}.refs .cap{padding-top:var(--e3)}
 .nada{padding:var(--e4)}
 footer{padding:var(--e4);margin-bottom:var(--e5);font:var(--t-s);color:var(--mut)}footer p{max-width:80ch;margin-bottom:var(--e1)}
 /* Visor */

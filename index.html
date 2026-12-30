@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;600&display=swap">
-<link rel="stylesheet" href="estilo.css?v=4"></head><body><div id="fondo" aria-hidden="true"><div id="luz"></div></div>
+<link rel="stylesheet" href="estilo.css?v=5"></head><body><div id="fondo" aria-hidden="true"><div id="luz"></div></div>
 <main id="acceso"><div class="vidrio"><h1>Normativa eléctrica</h1><p>Entra para consultar las normas, tus notas y tus subrayados.</p>
 <form id="entrar"><label>Usuario (correo electrónico)<input id="correo" type="email" autocomplete="username" required></label>
 <label>Contraseña<input id="clave" type="password" autocomplete="current-password" required></label>
@@ -15,14 +15,14 @@
 </header>
 <main class="ancho"><section class="crono vidrio" id="crono" aria-labelledby="hcrono"><div class="cab"><h2 id="hcrono">Próximas fechas</h2><div class="flechas"><button id="cant" type="button" aria-label="Fechas anteriores">←</button><button id="csig" type="button" aria-label="Fechas siguientes">→</button></div></div><ol id="fechas"></ol></section><section class="filtros vidrio" aria-label="Filtros">
 <form id="filtros"><label>Buscar<input id="q" type="search" placeholder="Autoconsumo, peajes, RD 88/2026…" autocomplete="off"></label>
-<label>Año<select id="ano"><option value="2026">2026</option><option value="">Todos</option></select></label>
+<label>Año<select id="ano"><option value="">Todos</option></select></label>
 <label>Tema<select id="tema"><option value="">Todos</option></select></label>
 <label>Organismo<select id="org"><option value="">Todos</option></select></label>
-<label>Estado<select id="est"><option value="">Todos</option></select></label>
 <label>Mis normas<select id="mias"><option value="">Todas</option><option value="afecta">Me afectan</option><option value="pendiente">Pendientes</option><option value="leida">Leídas</option><option value="nota">Con notas o subrayados</option></select></label></form>
 <div class="bar" id="barra"><p id="cuenta" aria-live="polite">Cargando las normas…</p>
 <label class="check"><input id="top" type="checkbox">Solo las más importantes</label>
 <button id="limpiar" type="button">Quitar filtros</button><span class="grupo" role="group" aria-label="Exportar los resultados"><button id="xls" type="button">Excel</button><button id="doc" type="button">Word</button><button id="copiar" type="button">Copiar</button></span></div><p id="avisoexp" role="status"></p></section>
+<div id="pest" class="vidrio" role="group" aria-label="Situación de las normas"></div>
 <div id="lista"></div><button id="mas" class="vidrio" type="button" hidden>Ver más</button></main>
 <footer class="ancho vidrio"><p id="pie"></p>
 <p>Los resúmenes son orientativos y no sustituyen al texto oficial. De 2000 a 2025 se muestra el título oficial de cada norma, y solo las principales llevan resumen. «No consta derogada» significa que el BOE no indica su derogación, no que se haya comprobado que se aplica hoy. «En trámite» agrupa consultas y propuestas que aún no son norma. Se han dejado fuera las autorizaciones de instalaciones concretas, los emplazamientos judiciales, las ayudas y las normas solo de gas o carburantes.</p>
@@ -34,4 +34,4 @@
 <button id="vquita" type="button" disabled>Quitar subrayado</button><button id="vmenos" type="button" aria-label="Reducir">−</button><button id="vmas" type="button" aria-label="Ampliar">+</button>
 <button id="vbaja" type="button">Descargar</button><button id="vcierra" type="button">Cerrar</button></div><p id="vmsg" role="status"></p><div id="hojas"></div></dialog>
 <script src="config.js"></script>
-<script src="app.js?v=1"></script></body></html>
+<script src="app.js?v=2"></script></body></html>

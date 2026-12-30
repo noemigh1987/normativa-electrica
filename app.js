@@ -144,12 +144,13 @@ const renueva=()=>renovando||(renovando=(async()=>{const r=await api("/auth/v1/t
 const priv=async(p,o)=>{let r=await api(p,o,ses.t);if((r.status==401||r.status==400||r.status==403)&&caducada()&&await renueva())r=await api(p,o,ses.t);return r};
 const caducada=()=>{try{return JSON.parse(atob(ses.t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).exp*1000<Date.now()+5000}catch{return true}};
 const fuera=m=>{sessionStorage.removeItem(KEY);$("app").hidden=true;$("acceso").hidden=false;$("aviso").textContent=m||""};
+const todo=async u=>{const T=[];try{for(let d=0;;d+=1000){const r=await priv(u+"&limit=1000&offset="+d);if(!r.ok)break;const j=await r.json();T.push(...j);if(j.length<1000)break}}catch{}return T};
 async function carga(){
- try{const[r,m,o,c,q]=await Promise.all([priv("/rest/v1/buscador_datos?select=contenido&id=eq.1"),priv("/rest/v1/buscador_subrayados?select=doc&marcas=neq.[]"),priv("/rest/v1/buscador_notas?select=clave,marcada,estado,nota,pdfs"),priv("/rest/v1/buscador_cambios_n?select=norma,afectada,n"),priv("/rest/v1/buscador_ampliados?select=clave")]);
+ try{const[r,m,o,c,q]=await Promise.all([priv("/rest/v1/buscador_datos?select=contenido&id=eq.1"),priv("/rest/v1/buscador_subrayados?select=doc&marcas=neq.[]"),priv("/rest/v1/buscador_notas?select=clave,marcada,estado,nota,pdfs"),todo("/rest/v1/buscador_cambios_n?select=norma,afectada,n&order=norma,afectada"),todo("/rest/v1/buscador_ampliados?select=clave&order=clave")]);
   if(r.status==401)return fuera("La sesión ha caducado. Vuelve a entrar.");
   if(!r.ok)throw 0;const f=await r.json();
   if(!f.length)return fuera("Este usuario no tiene permiso para ver el buscador.");
-  D=f[0].contenido;if(m.ok)for(const x of await m.json())subr.add(x.doc);notasOk=o.ok;if(o.ok)for(const x of await o.json())notas.set(x.clave,x);if(c.ok)cuentaCambios(await c.json());if(q.ok)for(const x of await q.json())ampl.add(x.clave);$("acceso").hidden=true;$("app").hidden=false;inicia();historico()}
+  D=f[0].contenido;if(m.ok)for(const x of await m.json())subr.add(x.doc);notasOk=o.ok;if(o.ok)for(const x of await o.json())notas.set(x.clave,x);cuentaCambios(c);for(const x of q)ampl.add(x.clave);$("acceso").hidden=true;$("app").hidden=false;inicia();historico()}
  catch{fuera("No se ha podido cargar. Inténtalo de nuevo.")}}
 $("entrar").onsubmit=async e=>{e.preventDefault();$("aviso").textContent="Entrando…";
  try{const r=await api("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:$("correo").value.trim(),password:$("clave").value})});

@@ -181,7 +181,7 @@ async function historico(){
   for(const r of T){const x=N.find(z=>z.id==r.id);if(x){x.toca=r.toca;x.solo=r.solo;x.serie=r.serie;x.rango=r.rango}}
   H=T.filter(r=>!ya.has(r.id)).map(r=>{const e=estado(r),x={h:1,id:r.id,f:r.f,t:r.nombre||r.titulo,n:r.nombre?r.titulo:"",r:r.resumen||"",q:"",clave:r.f_derogacion?"derogada con efectos de "+dia(r.f_derogacion).replace(/^(.*?)( de \d{4})?$/,(m,a)=>a+" de "+r.f_derogacion.slice(0,4)):"",tema:r.temas,org:r.org,e,k:r.clave?1:0,rango:r.rango,toca:r.toca,solo:r.solo,serie:r.serie,mat:r.materias,voz:[],u:"https://www.boe.es/buscar/doc.php?id="+r.id};x._=norm([x.t,x.n,x.r,x.org,x.id,x.e,x.tema.join(" "),(r.materias||[]).join(" ")].join(" "));return x});
   N=[...N,...H].sort((a,b)=>a.f<b.f?1:a.f>b.f?-1:0);enlaza();opciones();textos();pinta();novedades()}
- catch{H=[];pinta();$("avisoexp").textContent="No se han podido cargar las normas anteriores a "+D.revisado.slice(0,4)+". Vuelve a cargar la página."}}
+ catch{H=[];pinta();$("avisoexp").textContent="No se han podido cargar las normas anteriores a 2026. Vuelve a cargar la página."}}
 const C=window.CONFIG,KEY="acceso-normativa";
 const api=(p,o={},t)=>fetch(C.url+p,{...o,cache:"no-store",headers:{apikey:C.clave,"Content-Type":"application/json",...(o.headers||{}),...(t?{Authorization:"Bearer "+t}:{})}});
 let ses=null;const subr=new Map();
@@ -211,8 +211,8 @@ function inicia(){
  N=D.normas;for(const x of N){if(x.org=="Gobierno y MITECO")x.org=GOB;x._=norm([x.t,x.n,x.r,x.q,x.clave,x.org,x.id,x.tema.join(" ")].join(" "))}
  const n=e=>N.filter(x=>x.e==e).length;
  textos=()=>{const h=N.filter(x=>x.h).length,a=D.revisado.slice(0,4);
-  $("intro").textContent=(h?N.length.toLocaleString("es-ES")+" normas y propuestas del sector eléctrico. ":"")+"De "+a+": "+n("Aprobada")+" normas aprobadas y "+n("En trámite")+" propuestas en trámite, resumidas. Revisado el "+dia(D.revisado).replace(/ de \d{4}$/,"")+" de "+a+".";
-  $("pie").textContent="Selección hecha a partir de los sumarios del BOE desde el año 2000 y, en "+a+", también de las consultas públicas de la CNMC, el MITECO y Red Eléctrica. De antes de 2000 solo están las normas que las posteriores citan o cambian."};textos();
+  $("intro").textContent=(h?N.length.toLocaleString("es-ES")+" normas y propuestas del sector eléctrico. ":"")+"Desde 2026: "+n("Aprobada")+" normas aprobadas y "+n("En trámite")+" propuestas en trámite, resumidas. Revisado el "+dia(D.revisado).replace(/ de \d{4}$/,"")+" de "+a+".";
+  $("pie").textContent="Selección hecha a partir de los sumarios del BOE desde el año 2000 y, desde 2026, también de las consultas públicas de la CNMC, el MITECO y Red Eléctrica. De antes de 2000 solo están las normas que las posteriores citan o cambian."};textos();
  const h=new Date(),hoy=[h.getFullYear(),String(h.getMonth()+1).padStart(2,0),String(h.getDate()).padStart(2,0)].join("-");
  const lejos=f=>{const n=Math.round((new Date(f+"T12:00")-new Date(hoy+"T12:00"))/864e5);return n==0?"Hoy":n==1?"Mañana":n<60?"En "+n+" días":"En "+Math.round(n/30.4)+" meses"};
  for(const[f,x,ks=[],tipo=""]of D.fechas.filter(z=>z[0]>=hoy).sort((a,b)=>a[0]<b[0]?-1:1)){const l=el("li",tipo=="Alegaciones"?"aleg":"");l.id="f"+f;
